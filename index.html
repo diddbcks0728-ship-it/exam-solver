@@ -3,149 +3,382 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>시험지 문제 풀이</title>
-<meta name="claude:search" content="시험지 이미지(JPG/PNG) 또는 PDF와 정답지를 올리면 Google Gemini API로 문제·지문·객관식 보기·정답·해설을 빠르게 인식해 보여주고 바로 채점해 주는 문제 풀이 도구입니다.">
+<title>AI 실전 모의고사 · 시험지 문제 풀이</title>
+<meta name="claude:search" content="시험지 이미지/PDF 분석 풀이 또는 시험범위 사진 기반 AI 예상 문제 출제, 모의고사 시험지 스타일 UI, 한번에 채점 및 색연필 동그라미·세모·슬래시 채점 표시를 제공합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&family=Noto+Serif+KR:wght@400;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2033;--sub:#6a7088;--line:#e3e6f0;--acc:#4256e8;--accbg:#eceffe;--ok:#14935f;--okbg:#e4f6ee;--bad:#d6393f;--badbg:#fdeaea;--soft:#f0f2fa}
-@media(prefers-color-scheme:dark){:root{--bg:#12141c;--card:#1b1e2a;--ink:#eceef6;--sub:#9aa0b8;--line:#2c3040;--acc:#7b8cff;--accbg:#262c52;--ok:#3ccf91;--okbg:#17342a;--bad:#ff7378;--badbg:#3a1f22;--soft:#232737}}
+:root{
+  --desk:#e7e2d6;
+  --paper:#fdfbf4;
+  --paper2:#f5f0e2;
+  --ink:#1b1c20;
+  --sub:#5b5d66;
+  --line:#d2cab8;
+  --rule:#22242a;
+  --acc:#1e4d5c;
+  --accbg:#e2eef2;
+  --pencil:#d92626;
+  --pencil-tri:#e86a0c;
+  --ok:#1b7f4b;
+  --okbg:#e5f4eb;
+  --bad:#c92a2a;
+  --badbg:#fdeaea;
+  --tri:#d96209;
+  --tribg:#fff1e2;
+  --serif:"Noto Serif KR","Batang","AppleMyungjo",Georgia,serif;
+  --sans:"Noto Sans KR",-apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;
+}
+body[data-theme="pink"]{
+  --desk:#ede1e3;--paper:#fff8f7;--paper2:#faecee;--line:#dfc3c7;--acc:#9b2c3b;--accbg:#fbe8eb;
+}
+body[data-theme="mint"]{
+  --desk:#dde8e2;--paper:#f6fbf8;--paper2:#eaf4ee;--line:#bfd6c9;--acc:#1b5e43;--accbg:#e1f2ea;
+}
+body[data-theme="sky"]{
+  --desk:#dfe6f0;--paper:#f7faff;--paper2:#ebf1fa;--line:#c0cee3;--acc:#234785;--accbg:#e3ecfa;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+body{margin:0;background:var(--desk);color:var(--ink);font:15.5px/1.55 var(--sans)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style>
-</head>
-<body>
-<style>
-.wrap{max-width:860px;margin:0 auto;padding:16px 14px 80px}
-h1{font-size:22px;margin:8px 0 4px}
-.sub{color:var(--sub);font-size:14px;margin:0 0 16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
-.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:20px 12px;text-align:center;cursor:pointer;color:var(--sub);transition:.15s}
+
+.wrap{max-width:900px;margin:0 auto;padding:16px 14px 84px}
+
+/* 상단 모의고사 헤더 바 */
+.exam-masthead{
+  background:var(--paper);
+  border:1.5px solid var(--rule);
+  box-shadow:0 4px 18px rgba(30,28,22,.08);
+  padding:14px 18px 12px;
+  margin-bottom:14px;
+}
+.exam-top-meta{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  font-size:12.5px;color:var(--sub);margin-bottom:6px;
+}
+.exam-title-row{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  border-bottom:3px double var(--rule);padding-bottom:10px;
+}
+.exam-title-row h1{
+  font-family:var(--serif);font-size:24px;font-weight:700;margin:0;letter-spacing:-.02em;color:var(--ink);
+}
+.exam-period-pill{
+  font-family:var(--serif);font-weight:700;font-size:13px;
+  border:1.5px solid var(--acc);color:var(--acc);background:var(--accbg);
+  padding:3px 12px;border-radius:999px;
+}
+.theme-dots{display:flex;align-items:center;gap:6px}
+.theme-dot{
+  width:22px;height:22px;border-radius:999px;border:2px solid rgba(0,0,0,.22);padding:0;cursor:pointer;
+  transition:transform .12s,border-color .12s;
+}
+.theme-dot:hover{transform:scale(1.1)}
+.theme-dot.on{border-color:var(--rule);box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--acc)}
+.theme-dot[data-t="cream"]{background:#f7f2e3}
+.theme-dot[data-t="pink"]{background:#f9dfe3}
+.theme-dot[data-t="mint"]{background:#d9eee2}
+.theme-dot[data-t="sky"]{background:#dce7f7}
+
+.sub{color:var(--sub);font-size:14px;margin:8px 0 0}
+
+/* 시험지 종이 카드 */
+.card{
+  background:var(--paper);
+  border:1px solid var(--line);
+  box-shadow:0 3px 14px rgba(30,28,22,.06);
+  border-radius:6px;
+  padding:18px;
+  margin-bottom:14px;
+}
+.card.ruled{border-top:3px solid var(--acc)}
+
+/* 모드 탭 */
+.mode-tabs{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px;
+}
+.mode-tab{
+  background:var(--paper2);color:var(--sub);
+  border:1.5px solid var(--line);border-radius:6px;padding:12px 10px;
+  font-weight:700;font-size:15px;text-align:center;cursor:pointer;transition:.15s;
+}
+.mode-tab span{display:block;font-size:12px;font-weight:400;margin-top:2px;color:var(--sub)}
+.mode-tab.on{
+  background:var(--paper);color:var(--acc);border-color:var(--acc);
+  box-shadow:inset 0 -3px 0 var(--acc);
+}
+
+.drop{
+  display:block;border:2px dashed var(--line);border-radius:8px;
+  padding:20px 14px;text-align:center;cursor:pointer;color:var(--sub);
+  background:var(--paper2);transition:.15s;
+}
 .drop:hover,.drop.on{border-color:var(--acc);background:var(--accbg);color:var(--ink)}
-.drop b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+.drop b{display:block;color:var(--ink);font-size:16px;margin-bottom:3px;font-family:var(--serif)}
 .drop.has{border-style:solid;border-color:var(--ok);background:var(--okbg);color:var(--ink)}
 .drop input{display:none}
+
 button{font:inherit;cursor:pointer}
-.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:600;transition:opacity .15s,transform .05s}
+.btn{
+  background:var(--acc);color:#fff;border:1px solid transparent;border-radius:6px;
+  padding:11px 18px;font-weight:700;transition:opacity .15s,transform .05s;
+}
 .btn:active:not(:disabled){transform:translateY(1px)}
 .btn:disabled{opacity:.4;cursor:not-allowed}
-.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
-.btn.sm{padding:7px 12px;font-size:13px;border-radius:8px}
+.btn.ghost{background:var(--paper);color:var(--ink);border:1px solid var(--line)}
+.btn.ghost:hover:not(:disabled){background:var(--paper2)}
+.btn.pencil{background:var(--pencil);color:#fff}
+.btn.sm{padding:6px 11px;font-size:13px;border-radius:5px}
 .btn.full{width:100%}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 .grow{flex:1;min-width:0}
 .msg{font-size:14px;color:var(--sub);min-height:20px;margin-top:8px}
-.msg.err{color:var(--bad)}
-.msg.ok{color:var(--ok)}
+.msg.err{color:var(--bad);font-weight:600}
+.msg.ok{color:var(--ok);font-weight:600}
 .bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:10px}
 .bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
 .hide{display:none!important}
-.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin-top:10px}
-.keygrid label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
-.keygrid input{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;outline:none;padding:4px 0}
-textarea,input.t,select.t{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
-select.t{cursor:pointer}
-.top{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
-.top .pill{background:var(--accbg);color:var(--acc);font-weight:700;border-radius:999px;padding:4px 12px;font-size:14px}
-.type-badge{background:var(--soft);color:var(--sub);border:1px solid var(--line);font-weight:600;border-radius:999px;padding:3px 10px;font-size:12px}
-.timer{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--sub);font-size:14px}
-.qimg{width:100%;display:block;background:#fff;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
-.choices{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 8px}
-.choices button{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:14px 0;font-size:20px;font-weight:700}
-.choices button.sel{border-color:var(--acc);background:var(--accbg);color:var(--acc)}
-.choices button.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
-.choices button.no{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
-.choices button:disabled{cursor:default}
-.short{display:flex;gap:8px;align-items:center;margin:12px 0 10px}
-.short input{max-width:260px}
-.result{border-radius:12px;padding:12px 14px;font-weight:600;margin-top:10px}
-.result.ok{background:var(--okbg);color:var(--ok)}
-.result.no{background:var(--badbg);color:var(--bad)}
-.result.na{background:var(--accbg);color:var(--acc)}
-.nav{display:flex;gap:8px;margin-top:14px}
-.nav .btn{flex:1}
-.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:12px}
-.map button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 0;font-size:14px;font-weight:600}
-.map button.cur{outline:2px solid var(--acc)}
-.map button.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
-.map button.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
-.map button.ans{background:var(--accbg);color:var(--acc)}
-.score{font-size:44px;font-weight:800;color:var(--acc);margin:0}
-.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px;color:var(--sub)}
-.stat b{color:var(--ink)}
 .small{font-size:13px;color:var(--sub)}
 
-/* API settings */
-.api-card{border-color:var(--line)}
-.api-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+textarea,input.t,select.t{
+  width:100%;font:inherit;color:var(--ink);background:#fff;
+  border:1px solid var(--line);border-radius:6px;padding:9px 11px;
+}
+select.t{cursor:pointer}
+
+/* API 설정 */
+.api-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;flex-wrap:wrap}
 .api-head b{font-size:15px}
-.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--sub);border:1px solid var(--line)}
-.badge.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--paper2);color:var(--sub);border:1px solid var(--line)}
+.badge.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
 .api-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
 .key-input-wrap{display:flex;gap:6px;flex:1;min-width:220px;align-items:center}
 .key-input-wrap input{flex:1;min-width:0}
 .toggle-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer;user-select:none}
 .toggle-row input{width:16px;height:16px;accent-color:var(--acc);cursor:pointer}
-.ext-link{color:var(--acc);text-decoration:none;font-size:13px;font-weight:600}
+.ext-link{color:var(--acc);text-decoration:none;font-size:13px;font-weight:700}
 .ext-link:hover{text-decoration:underline}
 
-/* Uploaded files list */
+/* 시험범위 출제 설정 그리드 */
+.scope-opts{
+  background:var(--paper2);border:1px solid var(--line);border-radius:6px;
+  padding:14px;margin-top:12px;
+}
+.opt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-top:8px}
+.opt-label{display:block;font-size:12.5px;font-weight:700;color:var(--sub);margin-bottom:5px}
+.chip-group{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.chip{
+  background:var(--paper);border:1px solid var(--line);color:var(--ink);
+  border-radius:5px;padding:6px 10px;font-size:13px;font-weight:600;
+}
+.chip.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.count-num{width:68px!important;padding:5px 8px!important;text-align:center;font-weight:700}
+
+/* 파일 칩 */
 .file-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.file-chip{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;max-width:100%}
-.file-thumb{width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#fff;flex-shrink:0}
+.file-chip{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:6px;padding:6px 8px;max-width:100%}
+.file-thumb{width:38px;height:38px;object-fit:cover;border-radius:4px;border:1px solid var(--line);background:#fff;flex-shrink:0}
 .file-meta{min-width:0;max-width:170px}
-.file-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-name{font-size:12px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .file-sub{font-size:11px;color:var(--sub)}
-.file-del{background:transparent;border:0;color:var(--sub);font-size:16px;line-height:1;padding:2px 5px;border-radius:6px}
+.file-del{background:transparent;border:0;color:var(--sub);font-size:16px;line-height:1;padding:2px 5px;border-radius:4px}
 .file-del:hover{background:var(--badbg);color:var(--bad)}
 
-/* Recognized question & full-text choices */
-.passage-box{background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:keep-all}
-.q-text{font-size:17px;font-weight:600;line-height:1.72;margin:2px 0 14px;white-space:pre-wrap;word-break:keep-all}
+/* 확인 화면 */
+.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin-top:10px}
+.keygrid label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);background:var(--paper2);border:1px solid var(--line);border-radius:5px;padding:4px 8px}
+.keygrid input{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:700;outline:none;padding:4px 0}
+.rev-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.rev-item{background:var(--paper2);border:1px solid var(--line);border-radius:6px;padding:12px}
+.rev-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.rev-q{font-family:var(--serif);font-size:15px;line-height:1.68;white-space:pre-wrap;margin-bottom:6px}
+.rev-choices{display:flex;flex-direction:column;gap:3px;font-family:var(--serif);font-size:13.5px;color:var(--sub);padding-left:4px}
+.rev-choice-line{line-height:1.55}
+
+/* 모의고사 풀이 화면 */
+.solve-bar{
+  display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;
+  background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:9px 14px;
+}
+.pill{background:var(--accbg);color:var(--acc);font-weight:700;border-radius:999px;padding:3px 11px;font-size:13px}
+.type-badge{background:var(--paper2);color:var(--sub);border:1px solid var(--line);font-weight:700;border-radius:4px;padding:2px 8px;font-size:12px}
+.timer{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--ink);font-weight:700;font-size:14px}
+
+.exam-sheet{
+  background:var(--paper);
+  border:1.5px solid var(--rule);
+  box-shadow:0 4px 18px rgba(30,28,22,.07);
+  padding:22px 22px 20px;
+  margin-bottom:14px;
+}
+.q-header-row{
+  display:flex;align-items:center;gap:12px;margin-bottom:12px;
+  border-bottom:1px solid var(--line);padding-bottom:10px;flex-wrap:wrap;
+}
+.q-num-wrap{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;
+  min-width:46px;height:46px;padding:0 6px;
+}
+.q-num-big{
+  font-family:var(--serif);font-size:28px;font-weight:700;line-height:1;color:var(--ink);
+}
+.q-pencil-overlay{
+  position:absolute;inset:-6px;display:flex;align-items:center;justify-content:center;
+  pointer-events:none;
+}
+.q-pencil-overlay svg{width:58px;height:58px}
+
+/* 지문 / <보기> 박스 */
+.passage-box{
+  background:var(--paper2);
+  border:1.5px solid var(--rule);
+  padding:14px 16px;margin-bottom:16px;
+  font-family:var(--serif);font-size:15.5px;line-height:1.82;
+  white-space:pre-wrap;word-break:keep-all;
+}
+.q-text{
+  font-family:var(--serif);font-size:17.5px;font-weight:600;line-height:1.78;
+  margin:2px 0 16px;white-space:pre-wrap;word-break:keep-all;
+}
 .qimg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
 .qimg-wrap{margin:6px 0 14px}
-.choice-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 8px}
-.choice-item{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;transition:border-color .15s,background .15s}
-.choice-item:hover:not(:disabled){border-color:var(--acc);background:var(--soft)}
-.choice-item .c-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:15px;font-weight:700;flex-shrink:0;margin-top:1px}
-.choice-item .c-txt{flex:1;min-width:0;font-size:15.5px;line-height:1.6;white-space:pre-wrap;word-break:keep-all}
-.choice-item.sel{border-color:var(--acc);background:var(--accbg)}
-.choice-item.sel .c-num{background:var(--acc);color:#fff}
-.choice-item.ok{border-color:var(--ok);background:var(--okbg)}
-.choice-item.ok .c-num{background:var(--ok);color:#fff}
-.choice-item.no{border-color:var(--bad);background:var(--badbg)}
-.choice-item.no .c-num{background:var(--bad);color:#fff}
+.qimg{width:100%;display:block;background:#fff;border-radius:4px;border:1px solid var(--line);cursor:zoom-in}
+
+/* 객관식 선지 (실제 시험지 스타일) */
+.choice-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 12px}
+.choice-item{
+  display:flex;align-items:flex-start;gap:10px;width:100%;text-align:left;
+  background:transparent;color:var(--ink);border:1.5px solid transparent;border-radius:6px;
+  padding:9px 12px;transition:background .12s,border-color .12s;
+}
+.choice-item:hover:not(:disabled){background:var(--paper2);border-color:var(--line)}
+.choice-item .c-num{
+  font-family:var(--serif);font-size:17px;font-weight:700;line-height:1.5;
+  flex-shrink:0;min-width:24px;text-align:center;color:var(--ink);position:relative;
+}
+.choice-item .c-txt{
+  font-family:var(--serif);flex:1;min-width:0;font-size:16px;line-height:1.65;
+  white-space:pre-wrap;word-break:keep-all;
+}
+.choice-item.sel{background:var(--accbg);border-color:var(--acc)}
+.choice-item.sel .c-num{color:var(--acc)}
+.choice-item.ok{background:var(--okbg);border-color:var(--ok)}
+.choice-item.ok .c-num{color:var(--ok)}
+.choice-item.no{background:var(--badbg);border-color:var(--bad)}
+.choice-item.no .c-num{color:var(--pencil)}
 .choice-item:disabled{cursor:default}
 
-/* Explanation */
+.choices{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 8px}
+.choices button{background:var(--paper2);color:var(--ink);border:1.5px solid var(--line);border-radius:6px;padding:12px 0;font-size:20px;font-weight:700;font-family:var(--serif)}
+.choices button.sel{border-color:var(--acc);background:var(--accbg);color:var(--acc)}
+.choices button.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.choices button.no{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.choices button:disabled{cursor:default}
+
+.short{display:flex;gap:8px;align-items:center;margin:12px 0 12px;flex-wrap:wrap}
+.short input{max-width:340px;font-family:var(--serif)}
+
+/* 채점 배너 & 수동 ○/△/／ 조절 */
+.result{
+  border-radius:6px;padding:12px 14px;font-weight:700;margin-top:12px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;
+}
+.result.ok{background:var(--okbg);color:var(--ok);border:1px solid var(--ok)}
+.result.no{background:var(--badbg);color:var(--bad);border:1px solid var(--bad)}
+.result.tri{background:var(--tribg);color:var(--tri);border:1px solid var(--tri)}
+.result.na{background:var(--accbg);color:var(--acc);border:1px solid var(--acc)}
+.mark-switch{display:inline-flex;gap:4px;align-items:center}
+.mark-btn{
+  background:var(--paper);border:1px solid var(--line);border-radius:5px;
+  padding:3px 8px;font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:3px;
+}
+.mark-btn.on{border-color:var(--pencil);background:#fff;box-shadow:0 0 0 1px var(--pencil)}
+.mark-btn svg{width:16px;height:16px}
+
 .explain-wrap{margin-top:10px}
-.explain-box{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.7;white-space:pre-wrap;word-break:keep-all}
+.explain-box{
+  background:var(--paper2);border:1px solid var(--line);border-left:4px solid var(--acc);
+  border-radius:6px;padding:12px 14px;font-size:14.5px;line-height:1.72;
+  white-space:pre-wrap;word-break:keep-all;
+}
 .explain-box b{display:block;color:var(--acc);font-size:13px;margin-bottom:4px}
 
-/* Review preview & end review */
-.rev-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-.rev-item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
-.rev-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
-.rev-q{font-size:14.5px;line-height:1.6;white-space:pre-wrap;margin-bottom:6px}
-.rev-choices{display:flex;flex-direction:column;gap:3px;font-size:13.5px;color:var(--sub);padding-left:4px}
-.rev-choice-line{line-height:1.5}
-.end-review{display:flex;flex-direction:column;gap:10px;margin-top:12px}
-.end-item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.nav{display:flex;gap:8px;margin-top:16px}
+.nav .btn{flex:1}
+
+/* OMR / 문항 번호표 & 색연필 마크 */
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(48px,1fr));gap:7px;margin-top:12px}
+.map button{
+  position:relative;border:1px solid var(--line);background:var(--paper2);color:var(--ink);
+  border-radius:6px;height:44px;font-family:var(--serif);font-size:15px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;
+}
+.map button.cur{outline:2.5px solid var(--acc);background:var(--paper)}
+.map button.ans{background:var(--accbg);color:var(--acc);border-color:var(--acc)}
+.map button.ok{background:var(--okbg);border-color:var(--ok)}
+.map button.tri{background:var(--tribg);border-color:var(--tri)}
+.map button.no{background:var(--badbg);border-color:var(--bad)}
+.map button .m-mark{
+  position:absolute;inset:2px;display:flex;align-items:center;justify-content:center;pointer-events:none;
+}
+.map button .m-mark svg{width:36px;height:36px}
+
+/* 결과 화면 */
+.score-hero{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.score{font-family:var(--serif);font-size:46px;font-weight:700;color:var(--pencil);margin:0;line-height:1.1}
+.stat{display:flex;gap:14px;flex-wrap:wrap;margin:10px 0 16px;color:var(--sub);font-size:14px}
+.stat-pill{display:inline-flex;align-items:center;gap:5px;background:var(--paper2);border:1px solid var(--line);border-radius:999px;padding:4px 11px}
+.stat-pill svg{width:17px;height:17px}
+.end-review{display:flex;flex-direction:column;gap:12px;margin-top:12px}
+.end-item{background:var(--paper2);border:1px solid var(--line);border-radius:6px;padding:14px}
 .end-item.ok{border-left:4px solid var(--ok)}
-.end-item.no{border-left:4px solid var(--bad)}
+.end-item.tri{border-left:4px solid var(--tri)}
+.end-item.no{border-left:4px solid var(--pencil)}
+.end-mark-inline{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:13px}
+.end-mark-inline svg{width:20px;height:20px}
 
 /* Lightbox */
-.lightbox{position:fixed;inset:0;background:rgba(10,12,20,.82);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
-.lightbox img{max-width:100%;max-height:92vh;border-radius:10px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+.lightbox{position:fixed;inset:0;background:rgba(15,15,18,.82);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:92vh;border-radius:6px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.4)}
 </style>
+</head>
+<body data-theme="cream">
+
+<!-- 색연필 질감 SVG 필터 (화면 숨김) -->
+<svg width="0" height="0" style="position:absolute;pointer-events:none" aria-hidden="true">
+  <defs>
+    <filter id="pencil-grain" x="-15%" y="-15%" width="130%" height="130%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.75" numOctaves="2" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.9" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+</svg>
 
 <div class="wrap">
-  <!-- 1. 업로드 -->
-  <section id="s-up">
-    <h1>시험지 문제 풀이</h1>
-    <p class="sub">시험지 이미지나 PDF를 올리면 Google Gemini API가 문제·지문·객관식 보기를 빠르고 정확하게 인식해 한 문제씩 풀 수 있게 만들어 줘요.</p>
+  <!-- 모의고사 공통 상단 머릿말 -->
+  <header class="exam-masthead">
+    <div class="exam-top-meta">
+      <span>2026학년도 AI 실전 모의고사 문제지</span>
+      <div class="theme-dots" title="시험지 색상 선택">
+        <span class="small" style="margin-right:2px">시험지 색</span>
+        <button type="button" class="theme-dot on" data-t="cream" title="미색 (표준)"></button>
+        <button type="button" class="theme-dot" data-t="pink" title="연분홍 (국어/사회)"></button>
+        <button type="button" class="theme-dot" data-t="mint" title="연민트 (과학/영어)"></button>
+        <button type="button" class="theme-dot" data-t="sky" title="연하늘 (탐구)"></button>
+      </div>
+    </div>
+    <div class="exam-title-row">
+      <h1>시험지 문제 풀이 · AI 모의고사</h1>
+      <span class="exam-period-pill" id="masthead-badge">제 1 교시 · 준비 중</span>
+    </div>
+    <p class="sub">기존 시험지를 올리거나 시험범위 사진(교과서·노트·프린트)을 올려 원하는 문항 수만큼 모의고사를 생성하고 한 번에 채점할 수 있어요.</p>
+  </header>
 
-    <div class="card api-card">
+  <!-- 1. 업로드 / 출제 설정 -->
+  <section id="s-up">
+    <div class="card ruled">
       <div class="api-head">
         <div class="row">
           <b>Google Gemini API 설정</b>
@@ -158,7 +391,7 @@ select.t{cursor:pointer}
           <input class="t" type="password" id="api-key" placeholder="AIza... 형태의 Google Gemini API 키 입력" autocomplete="off">
           <button class="btn ghost sm" type="button" id="toggle-key">보기</button>
         </div>
-        <select class="t" id="api-model" style="width:auto;min-width:210px">
+        <select class="t" id="api-model" style="width:auto;min-width:220px">
           <option value="gemini-flash-latest">Gemini Flash 최신 (기본 · 추천)</option>
           <option value="gemini-flash-lite-latest">Gemini Flash-Lite 최신 (무료 한도 여유 · 빠름)</option>
           <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
@@ -167,141 +400,229 @@ select.t{cursor:pointer}
         </select>
         <button class="btn ghost sm" type="button" id="btn-check-api">연결 확인</button>
       </div>
-      <label class="toggle-row">
-        <input type="checkbox" id="opt-autosolve" checked>
-        <span>정답지가 없을 때 AI가 정답과 해설을 자동으로 생성</span>
-      </label>
       <div class="msg" id="apimsg" style="margin-top:6px;min-height:18px"></div>
     </div>
 
+    <div class="mode-tabs">
+      <button type="button" class="mode-tab on" id="tab-scope">
+        시험범위 사진 → AI 문제 출제
+        <span>교과서·노트 사진을 올리면 원하는 만큼 모의고사 생성</span>
+      </button>
+      <button type="button" class="mode-tab" id="tab-exam">
+        기존 시험지 분석 풀기
+        <span>실제 시험지 이미지/PDF를 문제별로 인식해 풀기</span>
+      </button>
+    </div>
+
     <div class="card">
+      <!-- 자료/시험지 업로드 -->
       <label class="drop" id="d-exam">
-        <b>① 시험지 이미지 또는 PDF</b>
-        <span>사진(JPG/PNG 여러 장 가능) 또는 PDF 선택 · 끌어다 놓기 · Ctrl+V 붙여넣기</span>
+        <b id="drop-exam-title">① 시험범위 사진 또는 PDF 올리기</b>
+        <span id="drop-exam-sub">공부할 교과서·필기·프린트 사진(JPG/PNG 여러 장) 또는 PDF · Ctrl+V 붙여넣기 지원</span>
         <input type="file" id="f-exam" accept="application/pdf,image/*" multiple>
       </label>
       <div class="file-list hide" id="exam-files"></div>
       <div class="row hide" id="exam-clear-row" style="margin-top:6px;justify-content:flex-end">
-        <button class="btn ghost sm" type="button" id="exam-clear">시험지 목록 비우기</button>
+        <button class="btn ghost sm" type="button" id="exam-clear">목록 비우기</button>
       </div>
 
-      <div style="height:10px"></div>
+      <!-- 모드 A: 시험범위 AI 출제 옵션 -->
+      <div class="scope-opts" id="scope-panel">
+        <b style="font-size:14.5px">모의고사 출제 설정</b>
+        <div class="opt-grid">
+          <div>
+            <span class="opt-label">출제 문항 수</span>
+            <div class="chip-group" id="count-chips">
+              <button type="button" class="chip" data-n="5">5문제</button>
+              <button type="button" class="chip on" data-n="10">10문제</button>
+              <button type="button" class="chip" data-n="15">15문제</button>
+              <button type="button" class="chip" data-n="20">20문제</button>
+              <input class="t count-num" type="number" id="gen-count" min="1" max="30" value="10">
+            </div>
+          </div>
+          <div>
+            <span class="opt-label">문제 유형</span>
+            <select class="t" id="gen-type">
+              <option value="mixed">객관식 + 주관식 혼합 (모의고사형)</option>
+              <option value="multiple">객관식 5지선다 위주</option>
+              <option value="short">주관식 · 단답 · 서술형 위주</option>
+            </select>
+          </div>
+          <div>
+            <span class="opt-label">난이도</span>
+            <select class="t" id="gen-diff">
+              <option value="standard">표준 (내신 · 모의고사 수준)</option>
+              <option value="basic">기본 (핵심 개념 확인)</option>
+              <option value="hard">심화 (고난도 · 자료 해석)</option>
+            </select>
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <span class="opt-label">과목 / 출제 요청 (선택)</span>
+          <input class="t" id="gen-topic" placeholder="예: 한국사 근현대사, <보기> ㄱ·ㄴ·ㄷ 고르기 문제 포함 등">
+        </div>
+      </div>
 
-      <label class="drop" id="d-key">
-        <b>② 정답지 이미지 또는 PDF (선택)</b>
-        <span>없으면 위 옵션으로 AI가 자동 풀이하거나 직접 정답을 입력할 수 있어요</span>
-        <input type="file" id="f-key" accept="application/pdf,image/*" multiple>
+      <!-- 모드 B: 기존 시험지 전용 정답지 + 자동풀이 옵션 -->
+      <div id="exam-only-panel" class="hide">
+        <div style="height:10px"></div>
+        <label class="drop" id="d-key">
+          <b>② 정답지 이미지 또는 PDF (선택)</b>
+          <span>없으면 아래 옵션으로 AI가 자동 풀이하거나 직접 정답을 입력할 수 있어요</span>
+          <input type="file" id="f-key" accept="application/pdf,image/*" multiple>
+        </label>
+        <div class="file-list hide" id="key-files"></div>
+        <div class="row hide" id="key-clear-row" style="margin-top:6px;justify-content:flex-end">
+          <button class="btn ghost sm" type="button" id="key-clear">정답지 비우기</button>
+        </div>
+        <label class="toggle-row">
+          <input type="checkbox" id="opt-autosolve" checked>
+          <span>정답지가 없을 때 AI가 정답과 해설을 자동으로 생성</span>
+        </label>
+      </div>
+
+      <label class="toggle-row" style="margin-top:12px">
+        <input type="checkbox" id="opt-batch-grade" checked>
+        <span><b>한번에 채점 모드</b> (모든 문제를 다 푼 뒤 한 번에 색연필 채점하기)</span>
       </label>
-      <div class="file-list hide" id="key-files"></div>
-      <div class="row hide" id="key-clear-row" style="margin-top:6px;justify-content:flex-end">
-        <button class="btn ghost sm" type="button" id="key-clear">정답지 비우기</button>
-      </div>
 
-      <button class="btn full" id="go" style="margin-top:14px" disabled>AI로 시험지 분석하기</button>
+      <button class="btn full" id="go" style="margin-top:14px" disabled>시험범위로 모의고사 출제하기</button>
       <div class="bar hide" id="bar"><i id="barfill"></i></div>
       <div class="msg" id="upmsg"></div>
     </div>
 
     <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
-      <p class="small grow" style="margin:0">API 키는 브라우저(localStorage)에만 저장되며 외부 중계 서버 없이 Google Gemini API로 직접 요청됩니다. API 키 없이 PDF를 올리면 기본 오프라인 문제 분할 모드로 동작해요.</p>
-      <button class="btn ghost sm" type="button" id="btn-demo">예시 문제로 미리 체험해보기</button>
+      <p class="small grow" style="margin:0">API 키는 브라우저(localStorage)에만 저장됩니다. 무료 티어 한도(429)를 줄이기 위해 여러 장을 묶어 요청하며, 필요 시 Flash-Lite 모델로 자동 전환합니다.</p>
+      <button class="btn ghost sm" type="button" id="btn-demo">예시 모의고사 체험해보기</button>
     </div>
   </section>
 
   <!-- 2. 확인 -->
   <section id="s-review" class="hide">
-    <h1>인식 결과 확인</h1>
-    <p class="sub" id="revsum"></p>
+    <div class="card ruled">
+      <h2 style="font-family:var(--serif);margin:0 0 6px;font-size:20px">출제 · 인식 결과 확인</h2>
+      <p class="sub" id="revsum" style="margin:0"></p>
+    </div>
+
     <div class="card">
       <div class="row">
         <b class="grow">정답표</b>
         <span class="small" id="key-source-note"></span>
       </div>
-      <div class="small" style="margin-top:2px">틀린 곳은 직접 고치세요. 객관식은 1~5, 주관식은 답을 적어요.</div>
+      <div class="small" style="margin-top:2px">시험 시작 전 정답을 확인하거나 수정할 수 있어요.</div>
       <div class="keygrid" id="keygrid"></div>
       <div style="height:12px"></div>
-      <div class="small" style="margin-bottom:6px">한 번에 입력 (예: 3 5 2 1 4 … 또는 35214…) — 첫 문제부터 차례로 채워져요</div>
+      <div class="small" style="margin-bottom:6px">한 번에 입력 (예: 3 5 2 1 4 … 또는 35214…)</div>
       <div class="row"><input class="t grow" id="bulk" placeholder="3 5 2 1 4 ..."><button class="btn ghost" id="bulkgo">채우기</button></div>
     </div>
 
     <div class="card" id="rev-preview-card">
       <div class="row">
-        <b class="grow">인식된 문제 및 객관식 항목 미리보기</b>
+        <b class="grow">문항 및 객관식 보기 미리보기</b>
         <button class="btn ghost sm" type="button" id="rev-toggle-preview">접기</button>
       </div>
       <div class="rev-list" id="rev-preview"></div>
     </div>
 
     <div class="row">
-      <button class="btn ghost" id="back">← 다시 올리기</button>
-      <button class="btn grow" id="start">풀기 시작</button>
+      <button class="btn ghost" id="back">← 다시 설정하기</button>
+      <button class="btn grow" id="start">모의고사 풀기 시작</button>
     </div>
   </section>
 
-  <!-- 3. 풀이 -->
+  <!-- 3. 풀이 (실제 모의고사 시험지) -->
   <section id="s-solve" class="hide">
-    <div class="top">
-      <span class="pill" id="qnum"></span>
-      <span class="type-badge" id="qtype"></span>
-      <span class="small" id="qprog"></span>
+    <div class="solve-bar">
+      <span class="pill" id="qprog">1 / 10</span>
+      <span class="type-badge" id="qtype">객관식</span>
+      <span class="type-badge" id="solve-mode-badge">한번에 채점</span>
+      <label class="row small" style="gap:5px;cursor:pointer;margin-left:4px">
+        <input type="checkbox" id="solve-batch-toggle" style="accent-color:var(--acc)">
+        <span>한번에 채점</span>
+      </label>
       <span class="timer" id="timer">00:00</span>
     </div>
-    <div class="card">
+
+    <div class="exam-sheet">
+      <div class="q-header-row">
+        <div class="q-num-wrap">
+          <span class="q-num-big" id="qnum">1.</span>
+          <span class="q-pencil-overlay" id="qnum-mark"></span>
+        </div>
+        <div class="grow"></div>
+        <button class="btn ghost sm hide" type="button" id="qimg-toggle">원본 이미지 보기</button>
+        <button class="btn ghost sm hide" type="button" id="qimg-zoom">크게 보기</button>
+      </div>
+
       <div class="passage-box hide" id="qpassage"></div>
       <div class="q-text hide" id="qtext"></div>
 
-      <div class="qimg-bar hide" id="qimg-bar">
-        <span class="small" id="qimg-hint">원본 시험지 문제 영역</span>
-        <div class="row">
-          <button class="btn ghost sm" type="button" id="qimg-toggle">원본 이미지 보기</button>
-          <button class="btn ghost sm hide" type="button" id="qimg-zoom">크게 보기</button>
-        </div>
-      </div>
       <div class="qimg-wrap hide" id="qimg-wrap">
-        <img class="qimg" id="qimg" alt="문제 원본 이미지">
+        <div class="small" id="qimg-hint" style="margin-bottom:4px"></div>
+        <img class="qimg" id="qimg" alt="문제 또는 참고 자료 이미지">
       </div>
 
       <div class="choice-list hide" id="choice-list"></div>
       <div class="choices hide" id="choices"></div>
 
       <div class="short hide" id="short-wrap">
-        <span class="small">정답 입력</span>
+        <span class="small" style="font-weight:700">답안 작성</span>
         <input class="t" id="short" type="text" placeholder="답을 입력하세요">
       </div>
 
-      <button class="btn full" id="submit">제출</button>
+      <button class="btn full" id="submit">이 문제 채점하기</button>
       <div id="result"></div>
       <div class="explain-wrap hide" id="explain-wrap"></div>
 
       <div class="nav">
-        <button class="btn ghost" id="prev">← 이전</button>
+        <button class="btn ghost" id="prev">← 이전 문제</button>
         <button class="btn ghost" id="redo">다시 풀기</button>
-        <button class="btn" id="next">다음 →</button>
+        <button class="btn" id="next">다음 문제 →</button>
       </div>
     </div>
+
     <div class="card">
-      <div class="row"><b class="grow">문제 목록</b><button class="btn ghost" id="finish">결과 보기</button></div>
+      <div class="row">
+        <div class="grow">
+          <b>답안 표기 현황 (OMR)</b>
+          <span class="small" id="omr-stat" style="margin-left:6px"></span>
+        </div>
+        <button class="btn pencil" id="finish">시험지 제출 · 한번에 채점하기</button>
+      </div>
       <div class="map" id="map"></div>
     </div>
   </section>
 
-  <!-- 4. 결과 -->
+  <!-- 4. 채점 결과 -->
   <section id="s-end" class="hide">
-    <h1>결과</h1>
-    <div class="card">
-      <p class="score" id="score"></p>
+    <div class="card ruled">
+      <div class="score-hero">
+        <p class="score" id="score"></p>
+        <div>
+          <div style="font-family:var(--serif);font-weight:700;font-size:18px" id="score-sub">채점 완료</div>
+          <div class="small" id="score-time"></div>
+        </div>
+      </div>
       <div class="stat" id="stat"></div>
       <div class="row">
-        <button class="btn ghost" id="e-back">← 문제로</button>
-        <button class="btn" id="e-wrong">틀린 문제만 다시 풀기</button>
-        <button class="btn ghost" id="e-all">처음부터 다시</button>
+        <button class="btn ghost" id="e-back">← 시험지로 돌아가 보기</button>
+        <button class="btn" id="e-wrong">틀린·세모 문제 다시 풀기</button>
+        <button class="btn ghost" id="e-all">처음부터 다시 풀기</button>
       </div>
     </div>
-    <div class="card"><b>문제별 결과</b><div class="map" id="endmap"></div></div>
+
     <div class="card">
       <div class="row">
-        <b class="grow">오답 및 해설 모아보기</b>
-        <button class="btn ghost sm" type="button" id="end-filter">오답만 보기</button>
+        <b class="grow">문항별 색연필 채점표</b>
+        <span class="small">번호를 누르면 해당 문제 해설로 이동해요</span>
+      </div>
+      <div class="map" id="endmap"></div>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <b class="grow">정답 · 오답 · AI 해설 모아보기</b>
+        <button class="btn ghost sm" type="button" id="end-filter">틀린·세모만 보기</button>
       </div>
       <div class="end-review" id="end-review"></div>
     </div>
@@ -318,30 +639,80 @@ const $=id=>document.getElementById(id);
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩';
 const LS_KEY='exam_gemini_api_key';
 const LS_MODEL='exam_gemini_model';
+const LS_THEME='exam_paper_theme';
 const CONCURRENCY=1;
 const PAGES_PER_BATCH=3;
 
 const S={
+  appMode:'scope', // 'scope' | 'exam'
+  batchGrade:true,
   examFiles:[],
   keyFiles:[],
   qs:[],
   key:{},
   ans:{},
-  done:{},
+  done:{}, // 'ok' | 'tri' | 'no' | 'sub'
+  aiGradeNote:{},
   cur:0,
   order:null,
   t0:0,
   tick:null,
-  mode:'ai',
+  mode:'scope', // 'scope' | 'ai' | '문제' | '페이지'
   aiKeySource:false,
   blobUrls:[],
   imgVisible:{},
   endOnlyWrong:false
 };
 
-/* ---------- 저장소 헬퍼 ---------- */
+/* ---------- 색연필 채점 SVG 마크 ---------- */
+function pencilSvg(kind,cls=''){
+  // kind: 'ok' (동그라미), 'tri' (세모), 'no' (슬래시)
+  if(kind==='ok'){
+    return `<svg class="${cls}" viewBox="0 0 64 64" fill="none" aria-label="정답 동그라미">
+      <g filter="url(#pencil-grain)">
+        <path d="M34 9 C18 9, 8 20, 9 34 C10 48, 22 56, 35 55 C49 54, 57 42, 55 28 C53 16, 43 9, 30 11"
+          stroke="#d92626" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round" opacity="0.92"/>
+        <path d="M29 11 C16 13, 10 24, 11 36 C12 47, 23 53, 36 52"
+          stroke="#ef4444" stroke-width="2.1" stroke-linecap="round" opacity="0.55"/>
+      </g>
+    </svg>`;
+  }
+  if(kind==='tri'){
+    return `<svg class="${cls}" viewBox="0 0 64 64" fill="none" aria-label="부분 정답 세모">
+      <g filter="url(#pencil-grain)">
+        <path d="M32 10 L10 51 L54 50 L31 11"
+          stroke="#e86a0c" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round" opacity="0.93"/>
+        <path d="M31 13 L13 49 L52 48"
+          stroke="#fb923c" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"/>
+      </g>
+    </svg>`;
+  }
+  if(kind==='no'){
+    return `<svg class="${cls}" viewBox="0 0 64 64" fill="none" aria-label="오답 슬래시">
+      <g filter="url(#pencil-grain)">
+        <path d="M51 11 C40 24, 26 39, 13 54"
+          stroke="#d92626" stroke-width="4.8" stroke-linecap="round" opacity="0.94"/>
+        <path d="M49 13 C38 26, 25 40, 15 52"
+          stroke="#f87171" stroke-width="2.2" stroke-linecap="round" opacity="0.55"/>
+      </g>
+    </svg>`;
+  }
+  return '';
+}
+
+/* ---------- 저장소 & 테마 ---------- */
 function lsGet(k,def=''){try{return localStorage.getItem(k)||def}catch(e){return def}}
 function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
+
+function applyTheme(t){
+  document.body.setAttribute('data-theme',t||'cream');
+  document.querySelectorAll('.theme-dot').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  lsSet(LS_THEME,t);
+}
+document.querySelectorAll('.theme-dot').forEach(b=>{
+  b.onclick=()=>applyTheme(b.dataset.t);
+});
+applyTheme(lsGet(LS_THEME,'cream'));
 
 /* ---------- API 설정 UI ---------- */
 function getApiKey(){return $('api-key').value.trim()}
@@ -358,12 +729,32 @@ function syncApiBadge(){
   b.className='badge'+(k?' ok':'');
   updateGoButton();
 }
+
+function updateModeUi(){
+  const isScope=S.appMode==='scope';
+  $('tab-scope').classList.toggle('on',isScope);
+  $('tab-exam').classList.toggle('on',!isScope);
+  $('scope-panel').classList.toggle('hide',!isScope);
+  $('exam-only-panel').classList.toggle('hide',isScope);
+  $('drop-exam-title').textContent=isScope?'① 시험범위 사진 또는 PDF 올리기':'① 시험지 이미지 또는 PDF 올리기';
+  $('drop-exam-sub').textContent=isScope
+    ?'공부할 교과서·필기·프린트 사진(JPG/PNG 여러 장) 또는 PDF · Ctrl+V 붙여넣기 지원'
+    :'실제 시험지 사진(JPG/PNG 여러 장) 또는 PDF 선택 · 끌어다 놓기 · Ctrl+V 붙여넣기';
+  $('masthead-badge').textContent=isScope?'제 1 교시 · AI 범위 출제':'제 1 교시 · 시험지 분석';
+  updateGoButton();
+}
+
 function updateGoButton(){
   const hasExam=S.examFiles.length>0;
   $('go').disabled=!hasExam;
   const hasKey=!!getApiKey();
-  const isPdfOnly=S.examFiles.length===1&&isPdfFile(S.examFiles[0]);
-  $('go').textContent=(!hasKey&&isPdfOnly)?'PDF 문제 나누기 (오프라인)':'AI로 시험지 분석하기';
+  if(S.appMode==='scope'){
+    const cnt=Math.max(1,Math.min(30,parseInt($('gen-count').value,10)||10));
+    $('go').textContent=`시험범위로 ${cnt}문제 모의고사 출제하기`;
+  }else{
+    const isPdfOnly=S.examFiles.length===1&&isPdfFile(S.examFiles[0]);
+    $('go').textContent=(!hasKey&&isPdfOnly)?'PDF 문제 나누기 (오프라인)':'AI로 시험지 분석하기';
+  }
 }
 
 (function initApiUi(){
@@ -380,16 +771,28 @@ function updateGoButton(){
     $('api-model').value=savedModel;
   }
   syncApiBadge();
+  updateModeUi();
 })();
 
-$('api-key').addEventListener('input',()=>{
-  lsSet(LS_KEY,getApiKey());
-  syncApiBadge();
-  setApiMsg('');
+$('tab-scope').onclick=()=>{S.appMode='scope';S.batchGrade=true;$('opt-batch-grade').checked=true;updateModeUi()};
+$('tab-exam').onclick=()=>{S.appMode='exam';updateModeUi()};
+$('opt-batch-grade').addEventListener('change',()=>{S.batchGrade=$('opt-batch-grade').checked});
+
+document.querySelectorAll('#count-chips .chip').forEach(ch=>{
+  ch.onclick=()=>{
+    $('gen-count').value=ch.dataset.n;
+    document.querySelectorAll('#count-chips .chip').forEach(x=>x.classList.toggle('on',x===ch));
+    updateGoButton();
+  };
 });
-$('api-model').addEventListener('change',()=>{
-  lsSet(LS_MODEL,getModel());
+$('gen-count').addEventListener('input',()=>{
+  const v=String($('gen-count').value||'');
+  document.querySelectorAll('#count-chips .chip').forEach(x=>x.classList.toggle('on',x.dataset.n===v));
+  updateGoButton();
 });
+
+$('api-key').addEventListener('input',()=>{lsSet(LS_KEY,getApiKey());syncApiBadge();setApiMsg('')});
+$('api-model').addEventListener('change',()=>{lsSet(LS_MODEL,getModel())});
 $('toggle-key').onclick=()=>{
   const inp=$('api-key');
   const show=inp.type==='password';
@@ -409,10 +812,8 @@ $('btn-check-api').onclick=async()=>{
     for(const m of models){
       if(!existing.has(m.id)){
         const o=document.createElement('option');
-        o.value=m.id;
-        o.textContent=m.label;
-        sel.appendChild(o);
-        existing.add(m.id);
+        o.value=m.id;o.textContent=m.label;
+        sel.appendChild(o);existing.add(m.id);
       }
     }
     if(existing.has(prev)) sel.value=prev;
@@ -440,7 +841,7 @@ function initPdf(){
   return pdfReady;
 }
 
-/* ---------- 파일 타입 & 업로드 UI ---------- */
+/* ---------- 파일 업로드 & 클립보드 ---------- */
 function isPdfFile(f){return f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name))}
 function isImgFile(f){return f&&(/^image\//i.test(f.type)||/\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name))}
 function msg(t,err){const m=$('upmsg');m.textContent=t;m.className='msg'+(err?' err':'')}
@@ -488,47 +889,32 @@ function renderFileChips(kind){
   const clearRow=$(kind==='exam'?'exam-clear-row':'key-clear-row');
   const files=S[listKey];
   zone.classList.toggle('has',files.length>0);
-  zone.querySelector('span').textContent=files.length
-    ?(isPdfFile(files[0])?`PDF 선택됨: ${files[0].name}`:`이미지 ${files.length}장 선택됨 (추가 선택 가능)`)
-    :(kind==='exam'?'사진(JPG/PNG 여러 장 가능) 또는 PDF 선택 · 끌어다 놓기 · Ctrl+V 붙여넣기':'없으면 위 옵션으로 AI가 자동 풀이하거나 직접 정답을 입력할 수 있어요');
+  if(files.length){
+    zone.querySelector('span').textContent=isPdfFile(files[0])?`PDF 선택됨: ${files[0].name}`:`이미지 ${files.length}장 선택됨 (추가 선택 가능)`;
+  }else if(kind==='exam'){
+    updateModeUi();
+  }else{
+    zone.querySelector('span').textContent='없으면 아래 옵션으로 AI가 자동 풀이하거나 직접 정답을 입력할 수 있어요';
+  }
 
   box.innerHTML='';
   box.classList.toggle('hide',!files.length);
   clearRow.classList.toggle('hide',!files.length);
   files.forEach((f,idx)=>{
-    const chip=document.createElement('div');
-    chip.className='file-chip';
+    const chip=document.createElement('div');chip.className='file-chip';
     if(isImgFile(f)){
-      const img=document.createElement('img');
-      img.className='file-thumb';
+      const img=document.createElement('img');img.className='file-thumb';
       const u=URL.createObjectURL(f);
       img.onload=()=>{try{URL.revokeObjectURL(u)}catch(e){}};
-      img.src=u;
-      chip.appendChild(img);
+      img.src=u;chip.appendChild(img);
     }
-    const meta=document.createElement('div');
-    meta.className='file-meta';
-    const name=document.createElement('div');
-    name.className='file-name';
-    name.textContent=f.name||`이미지 ${idx+1}`;
-    const sub=document.createElement('div');
-    sub.className='file-sub';
-    sub.textContent=isPdfFile(f)?'PDF 문서':`${idx+1}쪽 · ${(f.size/1024).toFixed(0)}KB`;
-    meta.appendChild(name);meta.appendChild(sub);
-    chip.appendChild(meta);
-
-    const del=document.createElement('button');
-    del.className='file-del';
-    del.type='button';
-    del.title='제거';
-    del.textContent='×';
-    del.onclick=()=>{
-      S[listKey].splice(idx,1);
-      renderFileChips(kind);
-      updateGoButton();
-    };
-    chip.appendChild(del);
-    box.appendChild(chip);
+    const meta=document.createElement('div');meta.className='file-meta';
+    const name=document.createElement('div');name.className='file-name';name.textContent=f.name||`이미지 ${idx+1}`;
+    const sub=document.createElement('div');sub.className='file-sub';sub.textContent=isPdfFile(f)?'PDF 문서':`${idx+1}쪽 · ${(f.size/1024).toFixed(0)}KB`;
+    meta.appendChild(name);meta.appendChild(sub);chip.appendChild(meta);
+    const del=document.createElement('button');del.className='file-del';del.type='button';del.title='제거';del.textContent='×';
+    del.onclick=()=>{S[listKey].splice(idx,1);renderFileChips(kind);updateGoButton()};
+    chip.appendChild(del);box.appendChild(chip);
   });
 }
 
@@ -553,7 +939,7 @@ window.addEventListener('paste',e=>{
   if(pasted.length){
     e.preventDefault();
     addFiles('exam',pasted);
-    msg(`클립보드에서 이미지 ${pasted.length}장을 시험지에 추가했어요.`);
+    msg(`클립보드에서 이미지 ${pasted.length}장을 추가했어요.`);
   }
 });
 
@@ -571,12 +957,8 @@ async function loadImageToCanvas(file){
     const scale=Math.min(1,maxSide/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
     const w=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));
     const h=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
-    const cv=document.createElement('canvas');
-    cv.width=w;cv.height=h;
-    const g=cv.getContext('2d');
-    g.fillStyle='#fff';
-    g.fillRect(0,0,w,h);
-    g.drawImage(img,0,0,w,h);
+    const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);g.drawImage(img,0,0,w,h);
     return cv;
   }finally{
     try{URL.revokeObjectURL(url)}catch(e){}
@@ -598,9 +980,7 @@ async function filesToCanvases(files,onProg){
       const cv=document.createElement('canvas');
       cv.width=Math.max(1,Math.round(vp.width));
       cv.height=Math.max(1,Math.round(vp.height));
-      const g=cv.getContext('2d');
-      g.fillStyle='#fff';
-      g.fillRect(0,0,cv.width,cv.height);
+      const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
       await page.render({canvasContext:g,viewport:vp}).promise;
       canvases.push(cv);
     }
@@ -618,16 +998,14 @@ function canvasToBlobUrl(cv,q=0.9){
   return new Promise(res=>cv.toBlob(b=>res(trackBlob(URL.createObjectURL(b))),'image/jpeg',q));
 }
 
-function canvasToJpegBase64(srcCv,maxDim=1600,q=0.85){
+function canvasToJpegBase64(srcCv,maxDim=1500,q=0.84){
   const scale=Math.min(1,maxDim/Math.max(srcCv.width,srcCv.height));
   let cv=srcCv;
   if(scale<1){
     cv=document.createElement('canvas');
     cv.width=Math.max(1,Math.round(srcCv.width*scale));
     cv.height=Math.max(1,Math.round(srcCv.height*scale));
-    const g=cv.getContext('2d');
-    g.fillStyle='#fff';
-    g.fillRect(0,0,cv.width,cv.height);
+    const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
     g.drawImage(srcCv,0,0,cv.width,cv.height);
   }
   return cv.toDataURL('image/jpeg',q).split(',')[1];
@@ -637,18 +1015,15 @@ async function cropBoxToUrl(pageCv,box,fallbackUrl){
   if(!Array.isArray(box)||box.length!==4) return fallbackUrl;
   let [ymin,xmin,ymax,xmax]=box.map(Number);
   if([ymin,xmin,ymax,xmax].some(v=>Number.isNaN(v))) return fallbackUrl;
-  const W=pageCv.width,H=pageCv.height;
-  const pad=14;
+  const W=pageCv.width,H=pageCv.height,pad=14;
   const x0=Math.max(0,Math.floor((xmin/1000)*W)-pad);
   const y0=Math.max(0,Math.floor((ymin/1000)*H)-pad);
   const x1=Math.min(W,Math.ceil((xmax/1000)*W)+pad);
   const y1=Math.min(H,Math.ceil((ymax/1000)*H)+pad);
   const w=x1-x0,h=y1-y0;
   if(w<40||h<30) return fallbackUrl;
-  const c=document.createElement('canvas');
-  c.width=w;c.height=h;
-  const g=c.getContext('2d');
-  g.fillStyle='#fff';g.fillRect(0,0,w,h);
+  const c=document.createElement('canvas');c.width=w;c.height=h;
+  const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);
   g.drawImage(pageCv,x0,y0,w,h,0,0,w,h);
   return await canvasToBlobUrl(c,0.92);
 }
@@ -660,8 +1035,7 @@ async function listGeminiModels(apiKey){
   const data=await r.json().catch(()=>({}));
   if(!r.ok){
     const err=new Error(data?.error?.message||`HTTP ${r.status}`);
-    err.status=r.status;
-    throw err;
+    err.status=r.status;throw err;
   }
   const list=(data.models||[])
     .filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/i.test(m.name||''))
@@ -689,10 +1063,8 @@ function friendlyGeminiError(e){
       return `일일 무료 API 호출 한도를 초과했어요. 다른 모델(예: Flash-Lite)로 바꾸거나 잠시 후 다시 시도해 주세요. (${shortMsg})`;
     return `분당/단기 API 호출 한도(Quota)를 초과했어요. 30초~1분 후 다시 시도하거나 Flash-Lite 모델을 선택해 주세요. (${shortMsg})`;
   }
-  if(e?.status===404)
-    return '선택한 Gemini 모델을 찾을 수 없어요. 다른 모델을 선택하거나 "연결 확인"을 눌러 주세요.';
-  if(/Failed to fetch|NetworkError/i.test(m))
-    return '네트워크 연결에 실패했어요. 인터넷 연결이나 방화벽을 확인해 주세요.';
+  if(e?.status===404) return '선택한 Gemini 모델을 찾을 수 없어요. 다른 모델을 선택하거나 "연결 확인"을 눌러 주세요.';
+  if(/Failed to fetch|NetworkError/i.test(m)) return '네트워크 연결에 실패했어요. 인터넷 연결이나 방화벽을 확인해 주세요.';
   return m||'Gemini API 처리 중 오류가 발생했어요.';
 }
 
@@ -732,11 +1104,7 @@ async function callGemini({apiKey,model,parts,responseSchema,temperature=0.1,onS
         ...(responseSchema?{responseSchema}:{})
       }
     };
-    const r=await fetch(url,{
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
-      body:JSON.stringify(body)
-    });
+    const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const data=await r.json().catch(()=>({}));
     if(!r.ok){
       const err=new Error(data?.error?.message||`HTTP ${r.status}`);
@@ -821,7 +1189,156 @@ async function mapPool(items,limit,worker){
   return results;
 }
 
-/* ---------- Gemini 시험지 분석 & 정답지 인식 ---------- */
+/* ---------- 공통 정규화 헬퍼 ---------- */
+function cleanChoiceText(t){
+  return String(t||'').trim().replace(/^(?:[①②③④⑤⑥⑦⑧⑨⑩]|\(?\d{1,2}\s*[.)]|\(?[A-Ea-e]\s*[.)])\s*/,'').trim();
+}
+function normChoiceNum(raw,idx){
+  const s=String(raw||'').trim();
+  const ci=CIRC.indexOf(s);
+  if(ci>=0) return String(ci+1);
+  const m=s.match(/\d+/);
+  if(m) return m[0];
+  const ai='ABCDEabcde'.indexOf(s);
+  if(ai>=0) return String((ai%5)+1);
+  return String(idx+1);
+}
+function normAnswer(val){
+  let s=String(val??'').trim();
+  if(!s) return '';
+  if(CIRC.includes(s)) return String(CIRC.indexOf(s)+1);
+  const mCirc=s.match(/^[①②③④⑤⑥⑦⑧⑨⑩]$/);
+  if(mCirc) return String(CIRC.indexOf(mCirc[0])+1);
+  s=s.replace(/\s+/g,' ');
+  if(/^0+\d+$/.test(s)) s=s.replace(/^0+(?=\d)/,'');
+  return s;
+}
+
+/* ---------- 모드 A: 시험범위 사진 기반 AI 모의고사 출제 ---------- */
+async function generateExamFromScopeWithGemini({canvases,apiKey,model,totalCount,qType,difficulty,topic,onProg}){
+  const schema={
+    type:'OBJECT',
+    properties:{
+      questions:{
+        type:'ARRAY',
+        items:{
+          type:'OBJECT',
+          properties:{
+            sourceIndex:{type:'INTEGER',description:'문제가 참고한 첨부 자료 이미지 번호 (1부터 시작)'},
+            passage:{type:'STRING',description:'지문 또는 <보기> 박스(ㄱ,ㄴ,ㄷ 등). 필요 없으면 빈 문자열'},
+            question:{type:'STRING',description:'모의고사 스타일의 명확한 문제 발문 (수식은 $...$ LaTeX)'},
+            type:{type:'STRING',enum:['multiple','short'],description:'객관식이면 multiple, 주관식/단답형이면 short'},
+            choices:{
+              type:'ARRAY',
+              description:'객관식이면 5개 보기, 주관식이면 빈 배열',
+              items:{
+                type:'OBJECT',
+                properties:{
+                  num:{type:'STRING'},
+                  text:{type:'STRING'}
+                },
+                required:['num','text']
+              }
+            },
+            answer:{type:'STRING',description:'객관식은 "1"~"5" 숫자 문자열, 주관식은 정확한 정답'},
+            explanation:{type:'STRING',description:'한국어 핵심 해설 (자료 근거 포함)'}
+          },
+          required:['sourceIndex','passage','question','type','choices','answer','explanation']
+        }
+      }
+    },
+    required:['questions']
+  };
+
+  const typeRule={
+    multiple:'모든 문제를 5지선다 객관식(type="multiple", choices 5개)으로 출제하세요.',
+    short:'모든 문제를 주관식·단답형·핵심 서술형(type="short", choices=[])으로 출제하세요.',
+    mixed:'약 70~80%는 5지선다 객관식(multiple), 약 20~30%는 주관식/단답형(short)이 섞이도록 모의고사 형태로 출제하세요.'
+  }[qType]||'';
+
+  const diffRule={
+    basic:'기초 개념과 용어·공식 이해를 확인하는 기본 난이도로 출제하세요.',
+    standard:'실제 학교 내신 시험 및 전국연합학력평가(모의고사) 표준 난이도로 출제하세요. 적절한 <보기>나 함정 선지를 활용하세요.',
+    hard:'자료 해석, 복합 개념 적용, <보기> ㄱ·ㄴ·ㄷ 조합 등 변별력 있는 고난도 모의고사 수준으로 출제하세요.'
+  }[difficulty]||'';
+
+  // 자료가 4장 이하면 API 1회 호출로 전체 문항 출제, 많으면 4장씩 나눠 분배 출제
+  const CHUNK=4;
+  const batches=[];
+  for(let i=0;i<canvases.length;i+=CHUNK) batches.push(canvases.slice(i,i+CHUNK));
+
+  let activeModel=model;
+  let remaining=totalCount;
+  const out=[];
+  let seq=1;
+
+  for(let b=0;b<batches.length;b++){
+    const batch=batches[b];
+    const batchesLeft=batches.length-b;
+    const targetForBatch=b===batches.length-1?remaining:Math.max(1,Math.round(remaining/batchesLeft));
+    remaining-=targetForBatch;
+    if(targetForBatch<=0) continue;
+
+    const pageUrls=[];
+    const parts=[];
+    const prompt=[
+      '당신은 한국 수능·모의고사 출제위원이자 교과 전문가입니다.',
+      `첨부된 ${batch.length}장의 시험범위 학습 자료(교과서, 필기, 프린트 등) 내용을 정확히 읽고, 이 자료에 근거하여 실제 모의고사 스타일의 새로운 예상 문제 **정확히 ${targetForBatch}문항**을 출제하세요.`,
+      '규칙:',
+      `1. 반드시 총 ${targetForBatch}문제를 출제하고, 자료에 없는 엉뚱한 외부 내용을 지어내지 마세요.`,
+      `2. ${typeRule}`,
+      `3. ${diffRule}`,
+      topic?`4. 사용자 추가 요청: ${topic}`:'4. 시험범위 자료 전반에서 골고루 핵심 개념이 포함되도록 출제하세요.',
+      '5. 모의고사처럼 <보기>(ㄱ, ㄴ, ㄷ)나 짧은 지문이 효과적인 문제는 passage에 `<보기>\\nㄱ. ...\\nㄴ. ...` 형식으로 넣어주세요. 필요 없으면 ""로 두세요.',
+      '6. 수식/분수/기호만 $...$ LaTeX로 표기하고 일반 한글 문장은 평문으로 작성하세요.',
+      '7. 객관식 choices는 num을 "1"~"5"로, text에는 원문자(① 등) 없이 보기 텍스트 전체만 넣으세요.',
+      '8. answer는 객관식이면 "1"~"5" 숫자 문자열, 주관식이면 간결하고 명확한 정답을 적고, explanation에는 정답 이유와 오답 피드백을 친절한 한국어로 작성하세요.',
+      `9. sourceIndex에는 해당 문제가 주로 참고한 첨부 이미지 번호(1~${batch.length})를 적으세요.`
+    ].join('\n');
+
+    parts.push({text:prompt});
+    for(let i=0;i<batch.length;i++){
+      parts.push({text:`[학습 자료 이미지 ${i+1}]`});
+      parts.push({inlineData:{mimeType:'image/jpeg',data:canvasToJpegBase64(batch[i],1500,0.84)}});
+      pageUrls.push(await canvasToBlobUrl(batch[i],0.86));
+    }
+
+    onProg?.(0.25+(b/batches.length)*0.65,`AI가 시험범위 자료로 ${targetForBatch}문항 출제 중… (${b+1}/${batches.length} 묶음)`);
+    const parsed=await callGemini({
+      apiKey,
+      model:activeModel,
+      parts,
+      responseSchema:schema,
+      temperature:0.35,
+      onStatus:(s)=>onProg?.(0.25+(b/batches.length)*0.65,s),
+      onModelChange:(m)=>{activeModel=m}
+    });
+
+    for(const raw of (parsed?.questions||[])){
+      const sIdx=Math.max(0,Math.min(pageUrls.length-1,(parseInt(raw.sourceIndex,10)||1)-1));
+      const choices=Array.isArray(raw.choices)
+        ?raw.choices.map((c,idx)=>({num:normChoiceNum(c?.num,idx),text:cleanChoiceText(c?.text)})).filter(c=>c.text)
+        :[];
+      const type=(raw.type==='short'||choices.length===0)?'short':'multiple';
+      out.push({
+        n:String(seq++),
+        passage:String(raw.passage||'').trim(),
+        question:String(raw.question||'').trim(),
+        type,
+        choices,
+        hasFigure:false,
+        isGenerated:true,
+        url:pageUrls[sIdx],
+        pageUrl:pageUrls[sIdx],
+        aiAnswer:normAnswer(raw.answer),
+        explanation:String(raw.explanation||'').trim()
+      });
+    }
+  }
+  return out.slice(0,totalCount);
+}
+
+/* ---------- 모드 B: 기존 시험지 이미지/PDF 분석 ---------- */
 function buildExamSchema(autoSolve,multiPage){
   const qProps={
     ...(multiPage?{pageIndex:{type:'INTEGER',description:'첨부된 이미지 순서(1부터 시작, 예: 1, 2, 3)'}}:{}),
@@ -856,12 +1373,7 @@ function buildExamSchema(autoSolve,multiPage){
   }
   return{
     type:'OBJECT',
-    properties:{
-      questions:{
-        type:'ARRAY',
-        items:{type:'OBJECT',properties:qProps,required:req}
-      }
-    },
+    properties:{questions:{type:'ARRAY',items:{type:'OBJECT',properties:qProps,required:req}}},
     required:['questions']
   };
 }
@@ -887,36 +1399,12 @@ function buildExamPrompt(autoSolve,pageCount){
   ].join('\n');
 }
 
-function cleanChoiceText(t){
-  return String(t||'').trim().replace(/^(?:[①②③④⑤⑥⑦⑧⑨⑩]|\(?\d{1,2}\s*[.)]|\(?[A-Ea-e]\s*[.)])\s*/,'').trim();
-}
-function normChoiceNum(raw,idx){
-  const s=String(raw||'').trim();
-  const ci=CIRC.indexOf(s);
-  if(ci>=0) return String(ci+1);
-  const m=s.match(/\d+/);
-  if(m) return m[0];
-  const ai='ABCDEabcde'.indexOf(s);
-  if(ai>=0) return String((ai%5)+1);
-  return String(idx+1);
-}
-function normAnswer(val){
-  let s=String(val??'').trim();
-  if(!s) return '';
-  if(CIRC.includes(s)) return String(CIRC.indexOf(s)+1);
-  const mCirc=s.match(/^[①②③④⑤⑥⑦⑧⑨⑩]$/);
-  if(mCirc) return String(CIRC.indexOf(mCirc[0])+1);
-  s=s.replace(/\s+/g,' ');
-  if(/^0+\d+$/.test(s)) s=s.replace(/^0+(?=\d)/,'');
-  return s;
-}
-
 async function analyzeExamWithGemini({canvases,apiKey,model,autoSolve,onProg}){
   const batches=[];
   for(let i=0;i<canvases.length;i+=PAGES_PER_BATCH) batches.push(canvases.slice(i,i+PAGES_PER_BATCH));
   let donePages=0;
   let activeModel=model;
-  const batchResults=await mapPool(batches,CONCURRENCY,async(batch,bIdx)=>{
+  const batchResults=await mapPool(batches,CONCURRENCY,async(batch)=>{
     const multi=batch.length>1;
     const schema=buildExamSchema(autoSolve,multi);
     const prompt=buildExamPrompt(autoSolve,batch.length);
@@ -929,11 +1417,7 @@ async function analyzeExamWithGemini({canvases,apiKey,model,autoSolve,onProg}){
       pageUrls.push(await canvasToBlobUrl(batch[i],0.88));
     }
     const parsed=await callGemini({
-      apiKey,
-      model:activeModel,
-      parts,
-      responseSchema:schema,
-      temperature:0.1,
+      apiKey,model:activeModel,parts,responseSchema:schema,temperature:0.1,
       onStatus:(statusMsg)=>onProg?.(donePages/canvases.length,statusMsg),
       onModelChange:(m)=>{activeModel=m}
     });
@@ -974,6 +1458,7 @@ async function analyzeExamWithGemini({canvases,apiKey,model,autoSolve,onProg}){
         type,
         choices,
         hasFigure:Boolean(raw.hasFigure),
+        isGenerated:false,
         url:cropUrl,
         pageUrl:targetPageUrl,
         aiAnswer:autoSolve?normAnswer(raw.answer):'',
@@ -991,14 +1476,7 @@ async function extractAnswerKeyWithGemini({files,apiKey,model,onProg}){
     properties:{
       answers:{
         type:'ARRAY',
-        items:{
-          type:'OBJECT',
-          properties:{
-            number:{type:'STRING'},
-            answer:{type:'STRING'}
-          },
-          required:['number','answer']
-        }
+        items:{type:'OBJECT',properties:{number:{type:'STRING'},answer:{type:'STRING'}},required:['number','answer']}
       }
     },
     required:['answers']
@@ -1008,17 +1486,8 @@ async function extractAnswerKeyWithGemini({files,apiKey,model,onProg}){
   for(let i=0;i<canvases.length;i+=PAGES_PER_BATCH) batches.push(canvases.slice(i,i+PAGES_PER_BATCH));
   const resList=await mapPool(batches,CONCURRENCY,async(batch)=>{
     const parts=[{text:prompt}];
-    for(const cv of batch){
-      parts.push({inlineData:{mimeType:'image/jpeg',data:canvasToJpegBase64(cv,1500,0.84)}});
-    }
-    return await callGemini({
-      apiKey,
-      model,
-      parts,
-      responseSchema:schema,
-      temperature:0,
-      onStatus:(statusMsg)=>onProg?.(0.9,statusMsg)
-    });
+    for(const cv of batch) parts.push({inlineData:{mimeType:'image/jpeg',data:canvasToJpegBase64(cv,1500,0.84)}});
+    return await callGemini({apiKey,model,parts,responseSchema:schema,temperature:0,onStatus:(s)=>onProg?.(0.9,s)});
   });
   const key={};
   for(const res of resList){
@@ -1031,7 +1500,7 @@ async function extractAnswerKeyWithGemini({files,apiKey,model,onProg}){
   return key;
 }
 
-/* ---------- 오프라인 PDF 분할(기존 폴백) ---------- */
+/* ---------- 오프라인 PDF 분할 ---------- */
 async function splitExamOffline(file,cb){
   await initPdf();
   const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
@@ -1082,12 +1551,12 @@ async function splitExamOffline(file,cb){
       const t=document.createElement('canvas');t.width=w;t.height=h;
       const g=t.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);
       g.drawImage(cv,x0,top,w,h,0,0,w,h);
-      out.push({n:String(c.n),passage:'',question:'',type:'multiple',choices:[],hasFigure:true,url:await canvasToBlobUrl(t,0.92),pageUrl,aiAnswer:'',explanation:''});
+      out.push({n:String(c.n),passage:'',question:'',type:'multiple',choices:[],hasFigure:true,isGenerated:false,url:await canvasToBlobUrl(t,0.92),pageUrl,aiAnswer:'',explanation:''});
     }
     pageImgs.push(pageUrl);
   }
   if(out.length>=2) return{qs:out,mode:'문제'};
-  return{qs:pageImgs.map((u,i)=>({n:String(i+1),passage:'',question:'',type:'multiple',choices:[],hasFigure:true,url:u,pageUrl:u,aiAnswer:'',explanation:''})),mode:'페이지'};
+  return{qs:pageImgs.map((u,i)=>({n:String(i+1),passage:'',question:'',type:'multiple',choices:[],hasFigure:true,isGenerated:false,url:u,pageUrl:u,aiAnswer:'',explanation:''})),mode:'페이지'};
 }
 
 /* ---------- 정답지 텍스트 해석(PDF) ---------- */
@@ -1114,15 +1583,53 @@ async function parsePdfKeyText(file){
   return tokensToKey(txt,S.qs.length||0);
 }
 
-/* ---------- 분석 실행 ---------- */
+/* ---------- 시작 버튼 실행 ---------- */
 $('go').onclick=async()=>{
   if(!S.examFiles.length) return;
   const apiKey=getApiKey();
   const model=getModel();
+  S.batchGrade=$('opt-batch-grade').checked;
+
+  if(S.appMode==='scope'){
+    if(!apiKey){
+      msg('시험범위 사진으로 문제를 출제하려면 위에서 Google Gemini API 키를 입력해 주세요.',true);
+      $('api-key').focus();
+      return;
+    }
+    const count=Math.max(1,Math.min(30,parseInt($('gen-count').value,10)||10));
+    $('go').disabled=true;
+    clearBlobs();
+    S.imgVisible={};S.aiKeySource=true;S.aiGradeNote={};
+    prog(0.04);
+    try{
+      msg('시험범위 자료 이미지를 준비하는 중…');
+      const canvases=await filesToCanvases(S.examFiles,(p,t)=>{prog(0.04+p*0.2);msg(t)});
+      const qs=await generateExamFromScopeWithGemini({
+        canvases,apiKey,model,
+        totalCount:count,
+        qType:$('gen-type').value,
+        difficulty:$('gen-diff').value,
+        topic:$('gen-topic').value.trim(),
+        onProg:(p,t)=>{prog(p);msg(t)}
+      });
+      if(!qs.length) throw new Error('문제를 생성하지 못했어요. 시험범위 사진이 선명한지 확인해 주세요.');
+      S.qs=qs;S.mode='scope';S.key={};
+      S.qs.forEach(q=>{if(q.aiAnswer) S.key[q.n]=q.aiAnswer});
+      prog(1);msg('');
+      showReview();
+    }catch(e){
+      console.error(e);
+      msg(friendlyGeminiError(e),true);
+    }finally{
+      updateGoButton();
+    }
+    return;
+  }
+
+  // 기존 시험지 분석 모드
   const autoSolve=$('opt-autosolve').checked;
   const hasExamImages=S.examFiles.some(isImgFile);
   const hasKeyImages=S.keyFiles.some(isImgFile);
-
   if((hasExamImages||hasKeyImages)&&!apiKey){
     msg('이미지 시험지/정답지를 분석하려면 위에서 Google Gemini API 키를 입력해 주세요.',true);
     $('api-key').focus();
@@ -1131,10 +1638,8 @@ $('go').onclick=async()=>{
 
   $('go').disabled=true;
   clearBlobs();
-  S.imgVisible={};
-  S.aiKeySource=false;
+  S.imgVisible={};S.aiKeySource=false;S.aiGradeNote={};
   prog(0.03);
-
   try{
     if(apiKey){
       msg('시험지 이미지를 준비하는 중…');
@@ -1142,26 +1647,18 @@ $('go').onclick=async()=>{
       const needAutoSolve=autoSolve&&!S.keyFiles.length;
       msg(`Gemini AI로 ${canvases.length}쪽 분석 중…`);
       const qs=await analyzeExamWithGemini({
-        canvases,
-        apiKey,
-        model,
-        autoSolve:needAutoSolve,
+        canvases,apiKey,model,autoSolve:needAutoSolve,
         onProg:(p,t)=>{prog(0.22+p*0.6);msg(t)}
       });
       if(!qs.length) throw new Error('시험지에서 문제를 찾지 못했어요. 선명한 시험지 이미지를 올려주세요.');
-      S.qs=qs;
-      S.mode='ai';
-      S.key={};
+      S.qs=qs;S.mode='ai';S.key={};
 
       if(S.keyFiles.length){
         msg('정답지를 분석하는 중…');prog(0.86);
         if(S.keyFiles.length===1&&isPdfFile(S.keyFiles[0])){
           const textKey=await parsePdfKeyText(S.keyFiles[0]);
-          if(Object.keys(textKey).length>=Math.max(1,Math.floor(S.qs.length*0.5))){
-            S.key=textKey;
-          }else{
-            S.key=await extractAnswerKeyWithGemini({files:S.keyFiles,apiKey,model,onProg:(p,t)=>{prog(0.86+p*0.12);msg(t)}});
-          }
+          if(Object.keys(textKey).length>=Math.max(1,Math.floor(S.qs.length*0.5))) S.key=textKey;
+          else S.key=await extractAnswerKeyWithGemini({files:S.keyFiles,apiKey,model,onProg:(p,t)=>{prog(0.86+p*0.12);msg(t)}});
         }else{
           S.key=await extractAnswerKeyWithGemini({files:S.keyFiles,apiKey,model,onProg:(p,t)=>{prog(0.86+p*0.12);msg(t)}});
         }
@@ -1178,9 +1675,7 @@ $('go').onclick=async()=>{
         S.key=await parsePdfKeyText(S.keyFiles[0]);
       }
     }
-    prog(1);
-    msg('');
-    showReview();
+    prog(1);msg('');showReview();
   }catch(e){
     console.error(e);
     msg(apiKey?friendlyGeminiError(e):'PDF를 읽지 못했어요. 암호가 걸렸거나 손상된 파일일 수 있어요.',true);
@@ -1236,20 +1731,22 @@ function showReview(){
   const n=S.qs.length,k=Object.keys(S.key).length;
   const mc=S.qs.filter(q=>q.type==='multiple').length;
   const sa=n-mc;
-  if(S.mode==='ai'){
+  $('masthead-badge').textContent=`총 ${n}문항 · 준비 완료`;
+  if(S.mode==='scope'){
+    $('revsum').textContent=`시험범위 자료에서 모의고사 ${n}문항(객관식 ${mc}개 · 주관식 ${sa}개)을 출제했어요. 정답과 해설 ${k}개가 준비됐어요.`;
+  }else if(S.mode==='ai'){
     $('revsum').textContent=`AI가 총 ${n}문제(객관식 ${mc}개 · 주관식 ${sa}개)를 인식했어요. 정답 ${k}개가 준비됐어요.`;
   }else if(S.mode==='페이지'){
     $('revsum').textContent=`문제 번호를 찾지 못해 ${n}쪽을 한 장씩 나눴어요. 정답 ${k}개를 인식했어요.`;
   }else{
     $('revsum').textContent=`문제 ${n}개를 나눴어요. 정답 ${k}개를 인식했어요.${S.keyFiles.length&&k<n?' 모자란 정답은 아래에서 채워주세요.':''}`;
   }
-  $('key-source-note').textContent=S.aiKeySource?'AI 자동 생성 정답 (확인 후 수정 가능)':(S.keyFiles.length?'정답지 인식 결과':'');
+  $('key-source-note').textContent=S.aiKeySource?'AI 출제/생성 정답 (수정 가능)':(S.keyFiles.length?'정답지 인식 결과':'');
 
   const g=$('keygrid');g.innerHTML='';
   S.qs.forEach(q=>{
     const l=document.createElement('label');
-    const sp=document.createElement('span');
-    sp.textContent=`${q.n}번`;
+    const sp=document.createElement('span');sp.textContent=`${q.n}번`;
     const inp=document.createElement('input');
     inp.value=S.key[q.n]||'';inp.placeholder='-';
     inp.oninput=()=>{const v=normAnswer(inp.value);if(v)S.key[q.n]=v;else delete S.key[q.n]};
@@ -1269,45 +1766,30 @@ function renderReviewPreview(){
   if(!hasAnyText) return;
 
   S.qs.forEach(q=>{
-    const item=document.createElement('div');
-    item.className='rev-item';
-
-    const head=document.createElement('div');
-    head.className='rev-head';
-    const bNum=document.createElement('b');
-    bNum.textContent=`${q.n}번`;
-    const tBadge=document.createElement('span');
-    tBadge.className='type-badge';
+    const item=document.createElement('div');item.className='rev-item';
+    const head=document.createElement('div');head.className='rev-head';
+    const bNum=document.createElement('b');bNum.textContent=`${q.n}번`;
+    const tBadge=document.createElement('span');tBadge.className='type-badge';
     tBadge.textContent=q.type==='multiple'?`객관식 (${q.choices.length}개 보기)`:'주관식';
     head.appendChild(bNum);head.appendChild(tBadge);
     if(q.hasFigure){
-      const fBadge=document.createElement('span');
-      fBadge.className='type-badge';
-      fBadge.textContent='그림/도표 포함';
+      const fBadge=document.createElement('span');fBadge.className='type-badge';fBadge.textContent='그림/도표 포함';
       head.appendChild(fBadge);
     }
     item.appendChild(head);
-
     if(q.passage){
-      const pEl=document.createElement('div');
-      pEl.className='passage-box';
-      pEl.style.fontSize='13.5px';
-      pEl.style.marginBottom='8px';
-      renderRichText(pEl,q.passage);
-      item.appendChild(pEl);
+      const pEl=document.createElement('div');pEl.className='passage-box';
+      pEl.style.fontSize='13.5px';pEl.style.marginBottom='8px';
+      renderRichText(pEl,q.passage);item.appendChild(pEl);
     }
     if(q.question){
-      const qEl=document.createElement('div');
-      qEl.className='rev-q';
-      renderRichText(qEl,q.question);
-      item.appendChild(qEl);
+      const qEl=document.createElement('div');qEl.className='rev-q';
+      renderRichText(qEl,q.question);item.appendChild(qEl);
     }
     if(q.choices&&q.choices.length){
-      const cWrap=document.createElement('div');
-      cWrap.className='rev-choices';
+      const cWrap=document.createElement('div');cWrap.className='rev-choices';
       q.choices.forEach(c=>{
-        const line=document.createElement('div');
-        line.className='rev-choice-line';
+        const line=document.createElement('div');line.className='rev-choice-line';
         renderRichText(line,`${formatChoiceMarker(c.num)} ${c.text}`);
         cWrap.appendChild(line);
       });
@@ -1325,20 +1807,22 @@ $('back').onclick=()=>{updateGoButton();show('s-up')};
 $('bulkgo').onclick=()=>{
   const v=$('bulk').value.trim();if(!v)return;
   const arr=/[\s,]/.test(v)?v.split(/[\s,]+/):v.split('');
-  arr.forEach((a,i)=>{
-    const nVal=normAnswer(a);
-    if(S.qs[i]&&nVal) S.key[S.qs[i].n]=nVal;
-  });
+  arr.forEach((a,i)=>{const nVal=normAnswer(a);if(S.qs[i]&&nVal)S.key[S.qs[i].n]=nVal});
   showReview();
 };
 
-/* ---------- 풀이 ---------- */
+/* ---------- 풀이 화면 ---------- */
 $('start').onclick=()=>{
-  S.ans={};S.done={};S.order=S.qs.map((_,i)=>i);S.cur=0;
-  S.endOnlyWrong=false;
-  $('end-filter').textContent='오답만 보기';
+  S.ans={};S.done={};S.aiGradeNote={};S.order=S.qs.map((_,i)=>i);S.cur=0;
+  S.endOnlyWrong=false;$('end-filter').textContent='틀린·세모만 보기';
+  $('solve-batch-toggle').checked=S.batchGrade;
   startTimer();render();show('s-solve');
 };
+$('solve-batch-toggle').addEventListener('change',()=>{
+  S.batchGrade=$('solve-batch-toggle').checked;
+  render();
+});
+
 function startTimer(){
   S.t0=Date.now();clearInterval(S.tick);
   S.tick=setInterval(()=>{
@@ -1356,13 +1840,32 @@ function startTimerKeep(){
 const cur=()=>S.qs[S.order[S.cur]];
 const hasKey=q=>S.key[q.n]!==undefined&&String(S.key[q.n]).trim()!=='';
 
+function makeMarkSwitch(idx){
+  const wrap=document.createElement('span');
+  wrap.className='mark-switch';
+  const curMark=S.done[idx];
+  [['ok','맞음'],['tri','세모'],['no','틀림']].forEach(([k,label])=>{
+    const btn=document.createElement('button');
+    btn.type='button';
+    btn.className='mark-btn'+(curMark===k?' on':'');
+    btn.title=label;
+    btn.innerHTML=pencilSvg(k)+`<span>${label}</span>`;
+    btn.onclick=()=>{S.done[idx]=k;render()};
+    wrap.appendChild(btn);
+  });
+  return wrap;
+}
+
 function render(){
   const q=cur(),i=S.order[S.cur];
-  $('qnum').textContent=S.mode==='페이지'?`${q.n}쪽`:`${q.n}번`;
+  $('masthead-badge').textContent=`제 1 교시 · ${S.cur+1} / ${S.order.length}번`;
+  $('qnum').textContent=S.mode==='페이지'?`${q.n}쪽`:`${q.n}.`;
+  $('qnum-mark').innerHTML=S.done[i]?pencilSvg(S.done[i]):'';
   $('qtype').textContent=q.type==='short'?'주관식':'객관식';
   $('qprog').textContent=`${S.cur+1} / ${S.order.length}`;
+  $('solve-mode-badge').textContent=S.batchGrade?'한번에 채점':'바로 채점';
 
-  // 지문 & 문제 본문
+  // 지문 & 발문
   const pEl=$('qpassage');
   if(q.passage){pEl.classList.remove('hide');renderRichText(pEl,q.passage)}
   else{pEl.classList.add('hide');pEl.innerHTML=''}
@@ -1371,43 +1874,41 @@ function render(){
   if(q.question){qEl.classList.remove('hide');renderRichText(qEl,q.question)}
   else{qEl.classList.add('hide');qEl.innerHTML=''}
 
-  // 원본 이미지 표시/토글
+  // 원본/참고 이미지 토글
   const hasImg=!!q.url;
   const hasText=!!(q.question||q.passage||(q.choices&&q.choices.length));
   if(S.imgVisible[i]===undefined) S.imgVisible[i]=!hasText||q.hasFigure;
   const showImg=hasImg&&S.imgVisible[i];
-  $('qimg-bar').classList.toggle('hide',!hasImg);
-  $('qimg-wrap').classList.toggle('hide',!showImg);
+  $('qimg-toggle').classList.toggle('hide',!hasImg);
   $('qimg-zoom').classList.toggle('hide',!showImg);
-  $('qimg-toggle').textContent=showImg?'원본 이미지 숨기기':'원본 이미지 보기';
-  $('qimg-hint').textContent=q.hasFigure?'그림·도표 포함 문제 (원본 크롭)':'원본 시험지 문제 영역';
+  $('qimg-wrap').classList.toggle('hide',!showImg);
+  $('qimg-toggle').textContent=showImg
+    ?(q.isGenerated?'참고 자료 숨기기':'원본 이미지 숨기기')
+    :(q.isGenerated?'참고 자료 보기':'원본 이미지 보기');
+  $('qimg-hint').textContent=q.isGenerated?'출제 근거 학습 자료':'원본 시험지 문제 영역';
   if(hasImg) $('qimg').src=q.url;
 
   const locked=!!S.done[i],a=S.ans[i]||'',k=S.key[q.n];
   const hasRichChoices=Array.isArray(q.choices)&&q.choices.length>0;
   const fallbackObjective=(q.type!=='short')&&!hasRichChoices&&!(hasKey(q)&&(String(k).length>1||+k>5||+k<1));
 
-  // 1) 텍스트 인식된 객관식 항목 전체 표시
-  const cl=$('choice-list');
-  cl.innerHTML='';
+  // 1) 객관식 보기 목록
+  const cl=$('choice-list');cl.innerHTML='';
   cl.classList.toggle('hide',!hasRichChoices||q.type==='short');
   if(hasRichChoices&&q.type!=='short'){
     q.choices.forEach(c=>{
       const val=String(c.num);
       const btn=document.createElement('button');
-      btn.type='button';
-      btn.className='choice-item';
+      btn.type='button';btn.className='choice-item';
       if(val===a) btn.classList.add('sel');
       if(locked&&hasKey(q)){
         if(normCompare(val)===normCompare(k)) btn.classList.add('ok');
         else if(val===a) btn.classList.add('no');
       }
       btn.disabled=locked;
-      const numSpan=document.createElement('span');
-      numSpan.className='c-num';
+      const numSpan=document.createElement('span');numSpan.className='c-num';
       numSpan.textContent=formatChoiceMarker(c.num);
-      const txtSpan=document.createElement('span');
-      txtSpan.className='c-txt';
+      const txtSpan=document.createElement('span');txtSpan.className='c-txt';
       renderRichText(txtSpan,c.text);
       btn.appendChild(numSpan);btn.appendChild(txtSpan);
       btn.onclick=()=>{S.ans[i]=val;$('short').value='';render()};
@@ -1415,9 +1916,8 @@ function render(){
     });
   }
 
-  // 2) 오프라인 PDF 전용 ①~⑤ 버튼 폴백
-  const ch=$('choices');
-  ch.innerHTML='';
+  // 2) 오프라인 PDF ①~⑤ 폴백
+  const ch=$('choices');ch.innerHTML='';
   ch.classList.toggle('hide',hasRichChoices||!fallbackObjective);
   if(!hasRichChoices&&fallbackObjective){
     for(let c=1;c<=5;c++){
@@ -1439,45 +1939,57 @@ function render(){
   $('short').value=(q.type!=='short'&&(hasRichChoices||fallbackObjective)&&/^[1-5]$/.test(a))?'':a;
   $('short').disabled=locked;
 
-  $('submit').classList.toggle('hide',locked);
+  // 한번에 채점 모드면 개별 제출 버튼 숨김 (이미 채점된 경우엔 다시 풀기 표시)
+  $('submit').classList.toggle('hide',locked||S.batchGrade);
   $('submit').disabled=!a;
   $('redo').classList.toggle('hide',!locked);
 
-  // 채점 결과
+  // 채점 결과 배너
   const r=$('result');r.innerHTML='';
   if(locked){
-    if(!hasKey(q)) r.innerHTML=`<div class="result na">제출했어요. (정답 정보가 없어요)</div>`;
-    else if(S.done[i]==='ok') r.innerHTML=`<div class="result ok">정답이에요! 🎉</div>`;
-    else{
-      const div=document.createElement('div');
+    const div=document.createElement('div');
+    const st=S.done[i];
+    if(!hasKey(q)&&st==='sub'){
+      div.className='result na';
+      div.append('제출했어요. (정답 정보가 없어요)');
+    }else if(st==='ok'){
+      div.className='result ok';
+      const left=document.createElement('span');
+      left.textContent='○ 정답이에요!'+(S.aiGradeNote[i]?` (${S.aiGradeNote[i]})`:'');
+      div.appendChild(left);
+    }else if(st==='tri'){
+      div.className='result tri';
+      const left=document.createElement('span');
+      left.append('△ 부분 정답(세모) · 정답: ');
+      const sp=document.createElement('span');renderRichText(sp,formatAnswerDisplay(k,q));
+      left.appendChild(sp);
+      if(S.aiGradeNote[i]) left.append(` (${S.aiGradeNote[i]})`);
+      div.appendChild(left);
+    }else{
       div.className='result no';
-      div.append('오답이에요. 정답은 ');
-      const ansSpan=document.createElement('span');
-      renderRichText(ansSpan,formatAnswerDisplay(k,q));
-      div.appendChild(ansSpan);
-      div.append(' 입니다.');
-      r.appendChild(div);
+      const left=document.createElement('span');
+      left.append('／ 오답이에요. 정답은 ');
+      const sp=document.createElement('span');renderRichText(sp,formatAnswerDisplay(k,q));
+      left.appendChild(sp);
+      left.append(' 입니다.');
+      if(S.aiGradeNote[i]) left.append(` (${S.aiGradeNote[i]})`);
+      div.appendChild(left);
     }
+    if(hasKey(q)||st!=='sub') div.appendChild(makeMarkSwitch(i));
+    r.appendChild(div);
   }
 
   // AI 해설 영역
-  const ew=$('explain-wrap');
-  ew.innerHTML='';
+  const ew=$('explain-wrap');ew.innerHTML='';
   if(locked&&(q.explanation||getApiKey())){
     ew.classList.remove('hide');
     if(q.explanation){
-      const box=document.createElement('div');
-      box.className='explain-box';
-      const title=document.createElement('b');
-      title.textContent='AI 해설';
-      const body=document.createElement('div');
-      renderRichText(body,q.explanation);
-      box.appendChild(title);box.appendChild(body);
-      ew.appendChild(box);
+      const box=document.createElement('div');box.className='explain-box';
+      const title=document.createElement('b');title.textContent='AI 해설';
+      const body=document.createElement('div');renderRichText(body,q.explanation);
+      box.appendChild(title);box.appendChild(body);ew.appendChild(box);
     }else{
-      const btn=document.createElement('button');
-      btn.type='button';
-      btn.className='btn ghost sm';
+      const btn=document.createElement('button');btn.type='button';btn.className='btn ghost sm';
       btn.textContent='AI 해설 보기';
       btn.onclick=()=>fetchExplanationFor(i,btn);
       ew.appendChild(btn);
@@ -1486,31 +1998,25 @@ function render(){
     ew.classList.add('hide');
   }
 
+  // OMR 현황
+  const answeredCount=S.order.filter(idx=>!!S.ans[idx]).length;
+  $('omr-stat').textContent=`(표기 ${answeredCount} / ${S.order.length})`;
+  $('finish').textContent=S.order.every(idx=>!!S.done[idx])?'채점 결과 보기':'시험지 제출 · 한번에 채점하기';
+
   $('prev').disabled=S.cur===0;
-  $('next').textContent=S.cur===S.order.length-1?'결과 보기':'다음 →';
+  $('next').textContent=S.cur===S.order.length-1?'한번에 채점하기':'다음 문제 →';
   drawMap('map',true);
 }
 
-$('qimg-toggle').onclick=()=>{
-  const i=S.order[S.cur];
-  S.imgVisible[i]=!S.imgVisible[i];
-  render();
-};
+$('qimg-toggle').onclick=()=>{const i=S.order[S.cur];S.imgVisible[i]=!S.imgVisible[i];render()};
 $('qimg-zoom').onclick=()=>openLightbox(cur().url||cur().pageUrl);
 $('qimg').onclick=()=>openLightbox(cur().url||cur().pageUrl);
-function openLightbox(src){
-  if(!src) return;
-  $('lightbox-img').src=src;
-  $('lightbox').classList.remove('hide');
-}
+function openLightbox(src){if(!src)return;$('lightbox-img').src=src;$('lightbox').classList.remove('hide')}
 $('lightbox').onclick=()=>$('lightbox').classList.add('hide');
 
 async function fetchExplanationFor(idx,btn){
-  const apiKey=getApiKey();
-  if(!apiKey) return;
-  const q=S.qs[idx];
-  btn.disabled=true;
-  btn.textContent='해설 생성 중…';
+  const apiKey=getApiKey();if(!apiKey) return;
+  const q=S.qs[idx];btn.disabled=true;btn.textContent='해설 생성 중…';
   try{
     const parts=[];
     const promptLines=[
@@ -1522,31 +2028,21 @@ async function fetchExplanationFor(idx,btn){
       hasKey(q)?`정답: ${S.key[q.n]}`:''
     ].filter(Boolean).join('\n\n');
     parts.push({text:promptLines});
-    if(q.url){
-      const b64=await blobUrlToBase64(q.url);
-      if(b64) parts.push({inlineData:{mimeType:'image/jpeg',data:b64}});
-    }
-    const schema={
-      type:'OBJECT',
-      properties:{
-        answer:{type:'STRING'},
-        explanation:{type:'STRING'}
-      },
-      required:['answer','explanation']
-    };
+    if(q.url){const b64=await blobUrlToBase64(q.url);if(b64)parts.push({inlineData:{mimeType:'image/jpeg',data:b64}})}
+    const schema={type:'OBJECT',properties:{answer:{type:'STRING'},explanation:{type:'STRING'}},required:['answer','explanation']};
     const res=await callGemini({apiKey,model:getModel(),parts,responseSchema:schema,temperature:0.2});
     q.explanation=String(res?.explanation||'해설을 생성하지 못했어요.').trim();
     if(!hasKey(q)&&res?.answer) S.key[q.n]=normAnswer(res.answer);
     render();
   }catch(e){
-    btn.disabled=false;
-    btn.textContent='AI 해설 다시 시도';
+    btn.disabled=false;btn.textContent='AI 해설 다시 시도';
     alert(friendlyGeminiError(e));
   }
 }
 
 async function blobUrlToBase64(url){
   try{
+    if(url.startsWith('data:')) return url.split(',')[1]||'';
     const blob=await (await fetch(url)).blob();
     return await new Promise(res=>{
       const fr=new FileReader();
@@ -1562,9 +2058,22 @@ function drawMap(id,jump){
   const m=$(id);m.innerHTML='';
   S.qs.forEach((q,i)=>{
     if(!S.order.includes(i)&&jump) return;
-    const b=document.createElement('button');b.textContent=q.n;
-    const st=status(i);if(st&&(id==='endmap'?S.done[i]:true)) b.classList.add(st);
+    const b=document.createElement('button');
+    const st=status(i);
+    if(st&&(id==='endmap'?S.done[i]:true)) b.classList.add(st);
     if(jump&&S.order[S.cur]===i) b.classList.add('cur');
+
+    const numTxt=document.createElement('span');
+    numTxt.textContent=q.n;
+    b.appendChild(numTxt);
+
+    if(S.done[i]&&S.done[i]!=='sub'){
+      const ov=document.createElement('span');
+      ov.className='m-mark';
+      ov.innerHTML=pencilSvg(S.done[i]);
+      b.appendChild(ov);
+    }
+
     b.onclick=()=>{
       let idxInOrder=S.order.indexOf(i);
       if(idxInOrder===-1){S.order=S.qs.map((_,k)=>k);idxInOrder=i}
@@ -1583,6 +2092,9 @@ $('short').oninput=()=>{
   S.ans[i]=v;
   $('submit').disabled=!v;
   document.querySelectorAll('#choices button, #choice-list .choice-item').forEach(b=>b.classList.remove('sel'));
+  drawMap('map',true);
+  const answeredCount=S.order.filter(idx=>!!S.ans[idx]).length;
+  $('omr-stat').textContent=`(표기 ${answeredCount} / ${S.order.length})`;
 };
 
 function normCompare(v){
@@ -1595,10 +2107,10 @@ function submit(){
   render();
 }
 $('submit').onclick=submit;
-$('redo').onclick=()=>{const i=S.order[S.cur];delete S.done[i];delete S.ans[i];render()};
+$('redo').onclick=()=>{const i=S.order[S.cur];delete S.done[i];delete S.ans[i];delete S.aiGradeNote[i];render()};
 $('prev').onclick=()=>{if(S.cur>0){S.cur--;render();window.scrollTo(0,0)}};
-$('next').onclick=()=>{if(S.cur<S.order.length-1){S.cur++;render();window.scrollTo(0,0)}else finish()};
-$('finish').onclick=finish;
+$('next').onclick=()=>{if(S.cur<S.order.length-1){S.cur++;render();window.scrollTo(0,0)}else finishAll()};
+$('finish').onclick=finishAll;
 
 document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&!$('lightbox').classList.contains('hide')){$('lightbox').classList.add('hide');return}
@@ -1607,20 +2119,111 @@ document.addEventListener('keydown',e=>{
   if(/^[1-9]$/.test(e.key)&&!S.done[i]&&q.type!=='short'){
     const maxC=q.choices?.length||5;
     if(+e.key<=maxC){S.ans[i]=e.key;render()}
-  }else if(e.key==='Enter') submit();
+  }else if(e.key==='Enter'&&!S.batchGrade) submit();
   else if(e.key==='ArrowRight') $('next').click();
   else if(e.key==='ArrowLeft') $('prev').click();
 });
 
-/* ---------- 결과 ---------- */
-function finish(){
+/* ---------- 일괄 채점 (한번에 채점 + 주관식 의미/부분점수 △ 판정) ---------- */
+async function gradeSubjectiveBatch(items,apiKey,model){
+  const schema={
+    type:'OBJECT',
+    properties:{
+      grades:{
+        type:'ARRAY',
+        items:{
+          type:'OBJECT',
+          properties:{
+            index:{type:'INTEGER'},
+            status:{type:'STRING',enum:['ok','tri','no']},
+            note:{type:'STRING'}
+          },
+          required:['index','status','note']
+        }
+      }
+    },
+    required:['grades']
+  };
+  const prompt=[
+    '학생의 주관식·서술형 답안을 채점하세요.',
+    '규칙: 의미가 완전히 맞으면 "ok", 핵심 개념이 일부 맞거나 표현이 조금 부족하면 부분정답 "tri"(세모), 틀렸으면 "no"로 판정하고 note에 15자 이내로 간단한 채점 이유를 적으세요.',
+    JSON.stringify(items.map(it=>({
+      index:it.idx,
+      question:it.q.question,
+      correctAnswer:S.key[it.q.n],
+      studentAnswer:S.ans[it.idx]
+    })))
+  ].join('\n');
+  const res=await callGemini({apiKey,model,parts:[{text:prompt}],responseSchema:schema,temperature:0});
+  return res?.grades||[];
+}
+
+async function finishAll(){
   clearInterval(S.tick);
+  const finBtn=$('finish');
+  const subjToCheck=[];
+
+  S.qs.forEach((q,i)=>{
+    if(S.done[i]) return; // 이미 채점된 문항 유지
+    const ans=S.ans[i];
+    if(!hasKey(q)){
+      S.done[i]=ans?'sub':'no';
+      return;
+    }
+    if(!ans){
+      S.done[i]='no';
+      return;
+    }
+    if(normCompare(ans)===normCompare(S.key[q.n])){
+      S.done[i]='ok';
+    }else if(q.type==='short'&&getApiKey()){
+      subjToCheck.push({idx:i,q});
+    }else{
+      S.done[i]='no';
+    }
+  });
+
+  if(subjToCheck.length){
+    finBtn.disabled=true;
+    finBtn.textContent='주관식 AI 채점 중…';
+    try{
+      const grades=await gradeSubjectiveBatch(subjToCheck,getApiKey(),getModel());
+      const byIdx=new Map(grades.map(g=>[g.index,g]));
+      subjToCheck.forEach(({idx})=>{
+        const g=byIdx.get(idx);
+        S.done[idx]=(g&&['ok','tri','no'].includes(g.status))?g.status:'no';
+        if(g?.note) S.aiGradeNote[idx]=g.note;
+      });
+    }catch(e){
+      subjToCheck.forEach(({idx})=>{S.done[idx]='no'});
+    }finally{
+      finBtn.disabled=false;
+    }
+  }
+  showEndScreen();
+}
+
+/* ---------- 결과 화면 ---------- */
+function showEndScreen(){
   const all=S.qs.map((_,i)=>i);
-  const ok=all.filter(i=>S.done[i]==='ok').length,no=all.filter(i=>S.done[i]==='no').length;
-  const skip=all.length-ok-no;
-  $('score').textContent=Object.keys(S.key).length?`${ok} / ${all.length}`:`${all.length} 문제`;
+  const ok=all.filter(i=>S.done[i]==='ok').length;
+  const tri=all.filter(i=>S.done[i]==='tri').length;
+  const no=all.filter(i=>S.done[i]==='no').length;
+  const skip=all.filter(i=>!S.ans[i]).length;
+
+  $('masthead-badge').textContent=`채점 완료 · ${ok} / ${all.length}점`;
+  $('score').textContent=Object.keys(S.key).length?`${ok} / ${all.length}`:`${all.length} 문항`;
+  $('score-sub').textContent=tri?`완전 정답 ${ok} · 세모(부분정답) ${tri} · 오답 ${no}`:`정답 ${ok}문항 · 오답 ${no}문항`;
   const sec=Math.floor((Date.now()-S.t0)/1000);
-  $('stat').innerHTML=`<span>정답 <b>${ok}</b></span><span>오답 <b>${no}</b></span><span>안 푼/미채점 <b>${skip}</b></span><span>시간 <b>${Math.floor(sec/60)}분 ${sec%60}초</b></span>`;
+  $('score-time').textContent=`소요 시간 ${Math.floor(sec/60)}분 ${sec%60}초`;
+
+  $('stat').innerHTML=`
+    <span class="stat-pill">${pencilSvg('ok')}<span>정답 <b>${ok}</b></span></span>
+    <span class="stat-pill">${pencilSvg('tri')}<span>세모 <b>${tri}</b></span></span>
+    <span class="stat-pill">${pencilSvg('no')}<span>오답 <b>${no}</b></span></span>
+    <span class="stat-pill"><span>미응시 <b>${skip}</b></span></span>
+  `;
+
   $('e-wrong').classList.toggle('hide',!all.some(i=>S.done[i]!=='ok'));
   const prevOrder=S.order;S.order=all;drawMap('endmap',false);S.order=prevOrder;
   renderEndReview();
@@ -1628,54 +2231,55 @@ function finish(){
 }
 
 function renderEndReview(){
-  const box=$('end-review');
-  box.innerHTML='';
-  const indices=S.qs.map((_,i)=>i).filter(i=>!S.endOnlyWrong||S.done[i]==='no');
-  if(!indices.length){
-    box.innerHTML='<div class="small">표시할 문항이 없어요.</div>';
-    return;
-  }
+  const box=$('end-review');box.innerHTML='';
+  const indices=S.qs.map((_,i)=>i).filter(i=>!S.endOnlyWrong||S.done[i]==='no'||S.done[i]==='tri');
+  if(!indices.length){box.innerHTML='<div class="small">표시할 문항이 없어요.</div>';return}
+
   indices.forEach(i=>{
     const q=S.qs[i],st=S.done[i];
     const item=document.createElement('div');
-    item.className='end-item'+(st==='ok'?' ok':st==='no'?' no':'');
-    const head=document.createElement('div');
-    head.className='row';
-    head.style.marginBottom='6px';
-    const b=document.createElement('b');
-    b.textContent=`${q.n}번`;
-    const badge=document.createElement('span');
-    badge.className='type-badge';
-    badge.textContent=st==='ok'?'정답':st==='no'?'오답':(S.ans[i]?'제출':'미응시');
-    head.appendChild(b);head.appendChild(badge);
+    item.className='end-item'+(st==='ok'?' ok':st==='tri'?' tri':st==='no'?' no':'');
+    const head=document.createElement('div');head.className='row';head.style.marginBottom='6px';
+
+    const b=document.createElement('b');b.style.fontFamily='var(--serif)';b.textContent=`${q.n}번`;
+    const mSpan=document.createElement('span');mSpan.className='end-mark-inline';
+    if(st==='ok'||st==='tri'||st==='no'){
+      mSpan.innerHTML=pencilSvg(st)+`<span>${st==='ok'?'정답':st==='tri'?'세모(부분정답)':'오답'}</span>`;
+    }else{
+      mSpan.textContent=S.ans[i]?'제출':'미응시';
+    }
+    head.appendChild(b);head.appendChild(mSpan);
+
+    // 결과 화면에서도 바로 ○/△/／ 수동 조정 가능
+    const sw=document.createElement('span');sw.className='mark-switch';sw.style.marginLeft='auto';
+    [['ok','○'],['tri','△'],['no','／']].forEach(([k,sym])=>{
+      const mb=document.createElement('button');mb.type='button';
+      mb.className='mark-btn'+(st===k?' on':'');mb.textContent=sym;
+      mb.onclick=()=>{S.done[i]=k;showEndScreen()};
+      sw.appendChild(mb);
+    });
+    head.appendChild(sw);
     item.appendChild(head);
 
     if(q.question){
-      const qEl=document.createElement('div');
-      qEl.className='rev-q';
-      renderRichText(qEl,q.question);
-      item.appendChild(qEl);
+      const qEl=document.createElement('div');qEl.className='rev-q';
+      renderRichText(qEl,q.question);item.appendChild(qEl);
     }
-    const ansLine=document.createElement('div');
-    ansLine.className='small';
+    const ansLine=document.createElement('div');ansLine.className='small';
     ansLine.append('내 답: ');
-    const myB=document.createElement('b');
-    renderRichText(myB,formatAnswerDisplay(S.ans[i],q));
+    const myB=document.createElement('b');renderRichText(myB,formatAnswerDisplay(S.ans[i],q));
     ansLine.appendChild(myB);
     ansLine.append(' · 정답: ');
-    const keyB=document.createElement('b');
-    renderRichText(keyB,hasKey(q)?formatAnswerDisplay(S.key[q.n],q):'-');
+    const keyB=document.createElement('b');renderRichText(keyB,hasKey(q)?formatAnswerDisplay(S.key[q.n],q):'-');
     ansLine.appendChild(keyB);
+    if(S.aiGradeNote[i]) ansLine.append(` (${S.aiGradeNote[i]})`);
     item.appendChild(ansLine);
 
     if(q.explanation){
-      const ex=document.createElement('div');
-      ex.className='explain-box';
-      ex.style.marginTop='8px';
+      const ex=document.createElement('div');ex.className='explain-box';ex.style.marginTop='8px';
       const eb=document.createElement('b');eb.textContent='AI 해설';
       const et=document.createElement('div');renderRichText(et,q.explanation);
-      ex.appendChild(eb);ex.appendChild(et);
-      item.appendChild(ex);
+      ex.appendChild(eb);ex.appendChild(et);item.appendChild(ex);
     }
     box.appendChild(item);
   });
@@ -1683,80 +2287,57 @@ function renderEndReview(){
 
 $('end-filter').onclick=()=>{
   S.endOnlyWrong=!S.endOnlyWrong;
-  $('end-filter').textContent=S.endOnlyWrong?'전체 보기':'오답만 보기';
+  $('end-filter').textContent=S.endOnlyWrong?'전체 보기':'틀린·세모만 보기';
   renderEndReview();
 };
 $('e-back').onclick=()=>{startTimerKeep();show('s-solve');render()};
 $('e-wrong').onclick=()=>{
   const w=S.qs.map((_,i)=>i).filter(i=>S.done[i]!=='ok');
-  w.forEach(i=>{delete S.done[i];delete S.ans[i]});
+  w.forEach(i=>{delete S.done[i];delete S.ans[i];delete S.aiGradeNote[i]});
   S.order=w;S.cur=0;startTimer();render();show('s-solve');
 };
 $('e-all').onclick=()=>{$('start').click()};
 
+/* ---------- 예시 모의고사 체험 ---------- */
 $('btn-demo').onclick=()=>{
   clearBlobs();
-  const c=document.createElement('canvas');
-  c.width=480;c.height=220;
-  const g=c.getContext('2d');
-  g.fillStyle='#ffffff';g.fillRect(0,0,480,220);
-  g.strokeStyle='#4256e8';g.lineWidth=3;
+  const c=document.createElement('canvas');c.width=480;c.height=220;
+  const g=c.getContext('2d');g.fillStyle='#ffffff';g.fillRect(0,0,480,220);
+  g.strokeStyle='#1e4d5c';g.lineWidth=3;
   g.beginPath();g.moveTo(90,180);g.lineTo(390,180);g.lineTo(200,45);g.closePath();g.stroke();
-  g.fillStyle='#1c2033';g.font='bold 18px sans-serif';
-  g.fillText('도형 예시 이미지 (밑변 6, 높이 4인 삼각형 ABC)',36,206);
+  g.fillStyle='#1b1c20';g.font='bold 18px sans-serif';
+  g.fillText('참고 학습 자료 예시 (밑변 6, 높이 4 삼각형)',42,206);
   const imgUrl=c.toDataURL('image/png');
 
-  S.mode='ai';
-  S.aiKeySource=true;
-  S.imgVisible={};
+  S.mode='scope';S.batchGrade=true;S.aiKeySource=true;S.imgVisible={};S.aiGradeNote={};
+  $('opt-batch-grade').checked=true;
   S.qs=[
     {
       n:'1',
-      passage:'<보기>\n다음 식에서 $x > 0$일 때 성립하는 조건을 고르시오.',
+      passage:'<보기>\nㄱ. 두 근의 합은 일차항의 계수의 부호를 바꾼 값이다.\nㄴ. 두 근의 곱은 상수항과 같다.',
       question:'이차방정식 $x^2 - 5x + 6 = 0$의 두 근의 합과 곱의 차는?',
       type:'multiple',
-      choices:[
-        {num:'1',text:'$-1$'},
-        {num:'2',text:'$0$'},
-        {num:'3',text:'$1$'},
-        {num:'4',text:'$2$'},
-        {num:'5',text:'$11$'}
-      ],
-      hasFigure:false,
-      url:imgUrl,
-      pageUrl:imgUrl,
-      aiAnswer:'1',
-      explanation:'근과 계수의 관계에 의해 두 근의 합은 $5$, 곱은 $6$이므로 $5 - 6 = -1$입니다.'
+      choices:[{num:'1',text:'$-1$'},{num:'2',text:'$0$'},{num:'3',text:'$1$'},{num:'4',text:'$2$'},{num:'5',text:'$11$'}],
+      hasFigure:false,isGenerated:true,url:imgUrl,pageUrl:imgUrl,
+      aiAnswer:'1',explanation:'근과 계수의 관계에 의해 두 근의 합은 $5$, 곱은 $6$이므로 $5 - 6 = -1$입니다.'
     },
     {
       n:'2',
       passage:'',
-      question:'다음 그림의 삼각형 ABC의 넓이는?',
+      question:'자료의 삼각형 ABC(밑변 $6$, 높이 $4$)의 넓이로 옳은 것은?',
       type:'multiple',
-      choices:[
-        {num:'1',text:'6'},
-        {num:'2',text:'12'},
-        {num:'3',text:'18'},
-        {num:'4',text:'24'},
-        {num:'5',text:'30'}
-      ],
-      hasFigure:true,
-      url:imgUrl,
-      pageUrl:imgUrl,
-      aiAnswer:'2',
-      explanation:'삼각형의 넓이는 $\\frac{1}{2} \\times 6 \\times 4 = 12$입니다.'
+      choices:[{num:'1',text:'6'},{num:'2',text:'12'},{num:'3',text:'18'},{num:'4',text:'24'},{num:'5',text:'30'}],
+      hasFigure:true,isGenerated:true,url:imgUrl,pageUrl:imgUrl,
+      aiAnswer:'2',explanation:'삼각형의 넓이는 $\\frac{1}{2} \\times 6 \\times 4 = 12$입니다.'
     },
     {
       n:'3',
       passage:'',
-      question:'광합성이 일어나는 세포 소기관의 이름을 쓰시오.',
+      question:'식물 세포에서 빛에너지를 이용해 광합성이 일어나는 세포 소기관의 이름을 쓰시오.',
       type:'short',
       choices:[],
-      hasFigure:false,
-      url:imgUrl,
-      pageUrl:imgUrl,
-      aiAnswer:'엽록체',
-      explanation:'식물 세포의 엽록체에서 빛에너지를 이용해 광합성이 일어납니다.'
+      hasFigure:false,isGenerated:true,url:imgUrl,pageUrl:imgUrl,
+      aiAnswer:'엽록체',explanation:'식물 세포의 엽록체에서 빛에너지를 흡수하여 포도당을 합성합니다.'
     }
   ];
   S.key={'1':'1','2':'2','3':'엽록체'};
