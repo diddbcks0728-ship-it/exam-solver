@@ -1,0 +1,1677 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>시험지 문제 풀이</title>
+<meta name="claude:search" content="시험지 이미지(JPG/PNG) 또는 PDF와 정답지를 올리면 Google Gemini API로 문제·지문·객관식 보기·정답·해설을 빠르게 인식해 보여주고 바로 채점해 주는 문제 풀이 도구입니다.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#1c2033;--sub:#6a7088;--line:#e3e6f0;--acc:#4256e8;--accbg:#eceffe;--ok:#14935f;--okbg:#e4f6ee;--bad:#d6393f;--badbg:#fdeaea;--soft:#f0f2fa}
+@media(prefers-color-scheme:dark){:root{--bg:#12141c;--card:#1b1e2a;--ink:#eceef6;--sub:#9aa0b8;--line:#2c3040;--acc:#7b8cff;--accbg:#262c52;--ok:#3ccf91;--okbg:#17342a;--bad:#ff7378;--badbg:#3a1f22;--soft:#232737}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:860px;margin:0 auto;padding:16px 14px 80px}
+h1{font-size:22px;margin:8px 0 4px}
+.sub{color:var(--sub);font-size:14px;margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.drop{display:block;border:2px dashed var(--line);border-radius:12px;padding:20px 12px;text-align:center;cursor:pointer;color:var(--sub);transition:.15s}
+.drop:hover,.drop.on{border-color:var(--acc);background:var(--accbg);color:var(--ink)}
+.drop b{display:block;color:var(--ink);font-size:16px;margin-bottom:2px}
+.drop.has{border-style:solid;border-color:var(--ok);background:var(--okbg);color:var(--ink)}
+.drop input{display:none}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:12px 18px;font-weight:600;transition:opacity .15s,transform .05s}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{padding:7px 12px;font-size:13px;border-radius:8px}
+.btn.full{width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grow{flex:1;min-width:0}
+.msg{font-size:14px;color:var(--sub);min-height:20px;margin-top:8px}
+.msg.err{color:var(--bad)}
+.msg.ok{color:var(--ok)}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.hide{display:none!important}
+.keygrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:6px;margin-top:10px}
+.keygrid label{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--sub);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+.keygrid input{width:100%;min-width:0;border:0;background:transparent;color:var(--ink);font:inherit;font-weight:600;outline:none;padding:4px 0}
+textarea,input.t,select.t{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+select.t{cursor:pointer}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.top .pill{background:var(--accbg);color:var(--acc);font-weight:700;border-radius:999px;padding:4px 12px;font-size:14px}
+.type-badge{background:var(--soft);color:var(--sub);border:1px solid var(--line);font-weight:600;border-radius:999px;padding:3px 10px;font-size:12px}
+.timer{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--sub);font-size:14px}
+.qimg{width:100%;display:block;background:#fff;border-radius:10px;border:1px solid var(--line);cursor:zoom-in}
+.choices{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 8px}
+.choices button{background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:14px 0;font-size:20px;font-weight:700}
+.choices button.sel{border-color:var(--acc);background:var(--accbg);color:var(--acc)}
+.choices button.ok{border-color:var(--ok);background:var(--okbg);color:var(--ok)}
+.choices button.no{border-color:var(--bad);background:var(--badbg);color:var(--bad)}
+.choices button:disabled{cursor:default}
+.short{display:flex;gap:8px;align-items:center;margin:12px 0 10px}
+.short input{max-width:260px}
+.result{border-radius:12px;padding:12px 14px;font-weight:600;margin-top:10px}
+.result.ok{background:var(--okbg);color:var(--ok)}
+.result.no{background:var(--badbg);color:var(--bad)}
+.result.na{background:var(--accbg);color:var(--acc)}
+.nav{display:flex;gap:8px;margin-top:14px}
+.nav .btn{flex:1}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin-top:12px}
+.map button{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 0;font-size:14px;font-weight:600}
+.map button.cur{outline:2px solid var(--acc)}
+.map button.ok{background:var(--okbg);color:var(--ok);border-color:var(--ok)}
+.map button.no{background:var(--badbg);color:var(--bad);border-color:var(--bad)}
+.map button.ans{background:var(--accbg);color:var(--acc)}
+.score{font-size:44px;font-weight:800;color:var(--acc);margin:0}
+.stat{display:flex;gap:18px;flex-wrap:wrap;margin:6px 0 14px;color:var(--sub)}
+.stat b{color:var(--ink)}
+.small{font-size:13px;color:var(--sub)}
+
+/* API settings */
+.api-card{border-color:var(--line)}
+.api-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.api-head b{font-size:15px}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--sub);border:1px solid var(--line)}
+.badge.ok{background:var(--okbg);color:var(--ok);border-color:transparent}
+.api-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.key-input-wrap{display:flex;gap:6px;flex:1;min-width:220px;align-items:center}
+.key-input-wrap input{flex:1;min-width:0}
+.toggle-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:14px;cursor:pointer;user-select:none}
+.toggle-row input{width:16px;height:16px;accent-color:var(--acc);cursor:pointer}
+.ext-link{color:var(--acc);text-decoration:none;font-size:13px;font-weight:600}
+.ext-link:hover{text-decoration:underline}
+
+/* Uploaded files list */
+.file-list{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.file-chip{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:6px 8px;max-width:100%}
+.file-thumb{width:38px;height:38px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:#fff;flex-shrink:0}
+.file-meta{min-width:0;max-width:170px}
+.file-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file-sub{font-size:11px;color:var(--sub)}
+.file-del{background:transparent;border:0;color:var(--sub);font-size:16px;line-height:1;padding:2px 5px;border-radius:6px}
+.file-del:hover{background:var(--badbg);color:var(--bad)}
+
+/* Recognized question & full-text choices */
+.passage-box{background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:15px;line-height:1.75;white-space:pre-wrap;word-break:keep-all}
+.q-text{font-size:17px;font-weight:600;line-height:1.72;margin:2px 0 14px;white-space:pre-wrap;word-break:keep-all}
+.qimg-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
+.qimg-wrap{margin:6px 0 14px}
+.choice-list{display:flex;flex-direction:column;gap:8px;margin:10px 0 8px}
+.choice-item{display:flex;align-items:flex-start;gap:12px;width:100%;text-align:left;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:12px;padding:12px 14px;transition:border-color .15s,background .15s}
+.choice-item:hover:not(:disabled){border-color:var(--acc);background:var(--soft)}
+.choice-item .c-num{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:999px;background:var(--soft);color:var(--ink);font-size:15px;font-weight:700;flex-shrink:0;margin-top:1px}
+.choice-item .c-txt{flex:1;min-width:0;font-size:15.5px;line-height:1.6;white-space:pre-wrap;word-break:keep-all}
+.choice-item.sel{border-color:var(--acc);background:var(--accbg)}
+.choice-item.sel .c-num{background:var(--acc);color:#fff}
+.choice-item.ok{border-color:var(--ok);background:var(--okbg)}
+.choice-item.ok .c-num{background:var(--ok);color:#fff}
+.choice-item.no{border-color:var(--bad);background:var(--badbg)}
+.choice-item.no .c-num{background:var(--bad);color:#fff}
+.choice-item:disabled{cursor:default}
+
+/* Explanation */
+.explain-wrap{margin-top:10px}
+.explain-box{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14.5px;line-height:1.7;white-space:pre-wrap;word-break:keep-all}
+.explain-box b{display:block;color:var(--acc);font-size:13px;margin-bottom:4px}
+
+/* Review preview & end review */
+.rev-list{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.rev-item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.rev-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap}
+.rev-q{font-size:14.5px;line-height:1.6;white-space:pre-wrap;margin-bottom:6px}
+.rev-choices{display:flex;flex-direction:column;gap:3px;font-size:13.5px;color:var(--sub);padding-left:4px}
+.rev-choice-line{line-height:1.5}
+.end-review{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.end-item{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px}
+.end-item.ok{border-left:4px solid var(--ok)}
+.end-item.no{border-left:4px solid var(--bad)}
+
+/* Lightbox */
+.lightbox{position:fixed;inset:0;background:rgba(10,12,20,.82);z-index:999;display:flex;align-items:center;justify-content:center;padding:20px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:92vh;border-radius:10px;background:#fff;box-shadow:0 12px 40px rgba(0,0,0,.4)}
+</style>
+
+<div class="wrap">
+  <!-- 1. 업로드 -->
+  <section id="s-up">
+    <h1>시험지 문제 풀이</h1>
+    <p class="sub">시험지 이미지나 PDF를 올리면 Google Gemini API가 문제·지문·객관식 보기를 빠르고 정확하게 인식해 한 문제씩 풀 수 있게 만들어 줘요.</p>
+
+    <div class="card api-card">
+      <div class="api-head">
+        <div class="row">
+          <b>Google Gemini API 설정</b>
+          <span class="badge" id="api-badge">미설정</span>
+        </div>
+        <a class="ext-link" href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">API 키 발급받기 ↗</a>
+      </div>
+      <div class="api-row">
+        <div class="key-input-wrap">
+          <input class="t" type="password" id="api-key" placeholder="AIza... 형태의 Google Gemini API 키 입력" autocomplete="off">
+          <button class="btn ghost sm" type="button" id="toggle-key">보기</button>
+        </div>
+        <select class="t" id="api-model" style="width:auto;min-width:210px">
+          <option value="gemini-flash-latest">Gemini Flash 최신 (빠름 · 추천)</option>
+          <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+          <option value="gemini-2.5-pro">Gemini 2.5 Pro (고정확도)</option>
+        </select>
+        <button class="btn ghost sm" type="button" id="btn-check-api">연결 확인</button>
+      </div>
+      <label class="toggle-row">
+        <input type="checkbox" id="opt-autosolve" checked>
+        <span>정답지가 없을 때 AI가 정답과 해설을 자동으로 생성</span>
+      </label>
+      <div class="msg" id="apimsg" style="margin-top:6px;min-height:18px"></div>
+    </div>
+
+    <div class="card">
+      <label class="drop" id="d-exam">
+        <b>① 시험지 이미지 또는 PDF</b>
+        <span>사진(JPG/PNG 여러 장 가능) 또는 PDF 선택 · 끌어다 놓기 · Ctrl+V 붙여넣기</span>
+        <input type="file" id="f-exam" accept="application/pdf,image/*" multiple>
+      </label>
+      <div class="file-list hide" id="exam-files"></div>
+      <div class="row hide" id="exam-clear-row" style="margin-top:6px;justify-content:flex-end">
+        <button class="btn ghost sm" type="button" id="exam-clear">시험지 목록 비우기</button>
+      </div>
+
+      <div style="height:10px"></div>
+
+      <label class="drop" id="d-key">
+        <b>② 정답지 이미지 또는 PDF (선택)</b>
+        <span>없으면 위 옵션으로 AI가 자동 풀이하거나 직접 정답을 입력할 수 있어요</span>
+        <input type="file" id="f-key" accept="application/pdf,image/*" multiple>
+      </label>
+      <div class="file-list hide" id="key-files"></div>
+      <div class="row hide" id="key-clear-row" style="margin-top:6px;justify-content:flex-end">
+        <button class="btn ghost sm" type="button" id="key-clear">정답지 비우기</button>
+      </div>
+
+      <button class="btn full" id="go" style="margin-top:14px" disabled>AI로 시험지 분석하기</button>
+      <div class="bar hide" id="bar"><i id="barfill"></i></div>
+      <div class="msg" id="upmsg"></div>
+    </div>
+
+    <div class="row" style="justify-content:space-between;align-items:flex-start;gap:10px">
+      <p class="small grow" style="margin:0">API 키는 브라우저(localStorage)에만 저장되며 외부 중계 서버 없이 Google Gemini API로 직접 요청됩니다. API 키 없이 PDF를 올리면 기본 오프라인 문제 분할 모드로 동작해요.</p>
+      <button class="btn ghost sm" type="button" id="btn-demo">예시 문제로 미리 체험해보기</button>
+    </div>
+  </section>
+
+  <!-- 2. 확인 -->
+  <section id="s-review" class="hide">
+    <h1>인식 결과 확인</h1>
+    <p class="sub" id="revsum"></p>
+    <div class="card">
+      <div class="row">
+        <b class="grow">정답표</b>
+        <span class="small" id="key-source-note"></span>
+      </div>
+      <div class="small" style="margin-top:2px">틀린 곳은 직접 고치세요. 객관식은 1~5, 주관식은 답을 적어요.</div>
+      <div class="keygrid" id="keygrid"></div>
+      <div style="height:12px"></div>
+      <div class="small" style="margin-bottom:6px">한 번에 입력 (예: 3 5 2 1 4 … 또는 35214…) — 첫 문제부터 차례로 채워져요</div>
+      <div class="row"><input class="t grow" id="bulk" placeholder="3 5 2 1 4 ..."><button class="btn ghost" id="bulkgo">채우기</button></div>
+    </div>
+
+    <div class="card" id="rev-preview-card">
+      <div class="row">
+        <b class="grow">인식된 문제 및 객관식 항목 미리보기</b>
+        <button class="btn ghost sm" type="button" id="rev-toggle-preview">접기</button>
+      </div>
+      <div class="rev-list" id="rev-preview"></div>
+    </div>
+
+    <div class="row">
+      <button class="btn ghost" id="back">← 다시 올리기</button>
+      <button class="btn grow" id="start">풀기 시작</button>
+    </div>
+  </section>
+
+  <!-- 3. 풀이 -->
+  <section id="s-solve" class="hide">
+    <div class="top">
+      <span class="pill" id="qnum"></span>
+      <span class="type-badge" id="qtype"></span>
+      <span class="small" id="qprog"></span>
+      <span class="timer" id="timer">00:00</span>
+    </div>
+    <div class="card">
+      <div class="passage-box hide" id="qpassage"></div>
+      <div class="q-text hide" id="qtext"></div>
+
+      <div class="qimg-bar hide" id="qimg-bar">
+        <span class="small" id="qimg-hint">원본 시험지 문제 영역</span>
+        <div class="row">
+          <button class="btn ghost sm" type="button" id="qimg-toggle">원본 이미지 보기</button>
+          <button class="btn ghost sm hide" type="button" id="qimg-zoom">크게 보기</button>
+        </div>
+      </div>
+      <div class="qimg-wrap hide" id="qimg-wrap">
+        <img class="qimg" id="qimg" alt="문제 원본 이미지">
+      </div>
+
+      <div class="choice-list hide" id="choice-list"></div>
+      <div class="choices hide" id="choices"></div>
+
+      <div class="short hide" id="short-wrap">
+        <span class="small">정답 입력</span>
+        <input class="t" id="short" type="text" placeholder="답을 입력하세요">
+      </div>
+
+      <button class="btn full" id="submit">제출</button>
+      <div id="result"></div>
+      <div class="explain-wrap hide" id="explain-wrap"></div>
+
+      <div class="nav">
+        <button class="btn ghost" id="prev">← 이전</button>
+        <button class="btn ghost" id="redo">다시 풀기</button>
+        <button class="btn" id="next">다음 →</button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="row"><b class="grow">문제 목록</b><button class="btn ghost" id="finish">결과 보기</button></div>
+      <div class="map" id="map"></div>
+    </div>
+  </section>
+
+  <!-- 4. 결과 -->
+  <section id="s-end" class="hide">
+    <h1>결과</h1>
+    <div class="card">
+      <p class="score" id="score"></p>
+      <div class="stat" id="stat"></div>
+      <div class="row">
+        <button class="btn ghost" id="e-back">← 문제로</button>
+        <button class="btn" id="e-wrong">틀린 문제만 다시 풀기</button>
+        <button class="btn ghost" id="e-all">처음부터 다시</button>
+      </div>
+    </div>
+    <div class="card"><b>문제별 결과</b><div class="map" id="endmap"></div></div>
+    <div class="card">
+      <div class="row">
+        <b class="grow">오답 및 해설 모아보기</b>
+        <button class="btn ghost sm" type="button" id="end-filter">오답만 보기</button>
+      </div>
+      <div class="end-review" id="end-review"></div>
+    </div>
+  </section>
+</div>
+
+<div class="lightbox hide" id="lightbox"><img id="lightbox-img" alt="확대 이미지"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const CIRC='①②③④⑤⑥⑦⑧⑨⑩';
+const LS_KEY='exam_gemini_api_key';
+const LS_MODEL='exam_gemini_model';
+const CONCURRENCY=3;
+
+const S={
+  examFiles:[],
+  keyFiles:[],
+  qs:[],
+  key:{},
+  ans:{},
+  done:{},
+  cur:0,
+  order:null,
+  t0:0,
+  tick:null,
+  mode:'ai',
+  aiKeySource:false,
+  blobUrls:[],
+  imgVisible:{},
+  endOnlyWrong:false
+};
+
+/* ---------- 저장소 헬퍼 ---------- */
+function lsGet(k,def=''){try{return localStorage.getItem(k)||def}catch(e){return def}}
+function lsSet(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}
+
+/* ---------- API 설정 UI ---------- */
+function getApiKey(){return $('api-key').value.trim()}
+function getModel(){return $('api-model').value||'gemini-flash-latest'}
+function setApiMsg(t,cls=''){
+  const el=$('apimsg');
+  el.textContent=t;
+  el.className='msg'+(cls?' '+cls:'');
+}
+function syncApiBadge(){
+  const k=getApiKey();
+  const b=$('api-badge');
+  b.textContent=k?'설정됨':'미설정';
+  b.className='badge'+(k?' ok':'');
+  updateGoButton();
+}
+function updateGoButton(){
+  const hasExam=S.examFiles.length>0;
+  $('go').disabled=!hasExam;
+  const hasKey=!!getApiKey();
+  const isPdfOnly=S.examFiles.length===1&&isPdfFile(S.examFiles[0]);
+  $('go').textContent=(!hasKey&&isPdfOnly)?'PDF 문제 나누기 (오프라인)':'AI로 시험지 분석하기';
+}
+
+(function initApiUi(){
+  const savedKey=lsGet(LS_KEY);
+  const savedModel=lsGet(LS_MODEL);
+  if(savedKey) $('api-key').value=savedKey;
+  if(savedModel){
+    const opt=[...$('api-model').options].find(o=>o.value===savedModel);
+    if(!opt){
+      const o=document.createElement('option');
+      o.value=savedModel;o.textContent=savedModel;
+      $('api-model').appendChild(o);
+    }
+    $('api-model').value=savedModel;
+  }
+  syncApiBadge();
+})();
+
+$('api-key').addEventListener('input',()=>{
+  lsSet(LS_KEY,getApiKey());
+  syncApiBadge();
+  setApiMsg('');
+});
+$('api-model').addEventListener('change',()=>{
+  lsSet(LS_MODEL,getModel());
+});
+$('toggle-key').onclick=()=>{
+  const inp=$('api-key');
+  const show=inp.type==='password';
+  inp.type=show?'text':'password';
+  $('toggle-key').textContent=show?'숨기기':'보기';
+};
+$('btn-check-api').onclick=async()=>{
+  const k=getApiKey();
+  if(!k){setApiMsg('먼저 Google Gemini API 키를 입력해 주세요.','err');return}
+  $('btn-check-api').disabled=true;
+  setApiMsg('API 연결 및 사용 가능한 모델 확인 중…');
+  try{
+    const models=await listGeminiModels(k);
+    const sel=$('api-model');
+    const prev=getModel();
+    const existing=new Set([...sel.options].map(o=>o.value));
+    for(const m of models){
+      if(!existing.has(m.id)){
+        const o=document.createElement('option');
+        o.value=m.id;
+        o.textContent=m.label;
+        sel.appendChild(o);
+        existing.add(m.id);
+      }
+    }
+    if(existing.has(prev)) sel.value=prev;
+    lsSet(LS_MODEL,getModel());
+    setApiMsg(`연결 확인 완료! (사용 가능한 Gemini 모델 ${models.length}개 조회됨)`,'ok');
+  }catch(e){
+    setApiMsg(friendlyGeminiError(e),'err');
+  }finally{
+    $('btn-check-api').disabled=false;
+  }
+};
+
+/* ---------- pdf.js 준비 ---------- */
+let pdfReady=null;
+function initPdf(){
+  if(pdfReady) return pdfReady;
+  pdfReady=(async()=>{
+    if(typeof pdfjsLib==='undefined') throw new Error('PDF 라이브러리(pdf.js)를 불러오지 못했어요.');
+    const url='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    try{
+      const t=await (await fetch(url)).text();
+      pdfjsLib.GlobalWorkerOptions.workerSrc=URL.createObjectURL(new Blob([t],{type:'text/javascript'}));
+    }catch(e){pdfjsLib.GlobalWorkerOptions.workerSrc=url}
+  })();
+  return pdfReady;
+}
+
+/* ---------- 파일 타입 & 업로드 UI ---------- */
+function isPdfFile(f){return f&&(f.type==='application/pdf'||/\.pdf$/i.test(f.name))}
+function isImgFile(f){return f&&(/^image\//i.test(f.type)||/\.(png|jpe?g|webp|gif|bmp)$/i.test(f.name))}
+function msg(t,err){const m=$('upmsg');m.textContent=t;m.className='msg'+(err?' err':'')}
+function prog(p){$('bar').classList.remove('hide');$('barfill').style.width=Math.round(Math.max(0,Math.min(1,p))*100)+'%'}
+function trackBlob(url){S.blobUrls.push(url);return url}
+function clearBlobs(){while(S.blobUrls.length){try{URL.revokeObjectURL(S.blobUrls.pop())}catch(e){}}}
+
+function bindDrop(zone,input,kind){
+  input.addEventListener('change',()=>{
+    if(input.files&&input.files.length) addFiles(kind,[...input.files]);
+    input.value='';
+  });
+  ['dragenter','dragover'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.add('on')}));
+  ['dragleave','drop'].forEach(ev=>zone.addEventListener(ev,e=>{e.preventDefault();zone.classList.remove('on')}));
+  zone.addEventListener('drop',e=>{
+    const files=[...(e.dataTransfer?.files||[])];
+    if(files.length) addFiles(kind,files);
+  });
+}
+
+function addFiles(kind,files){
+  const listKey=kind==='exam'?'examFiles':'keyFiles';
+  const pdfs=files.filter(isPdfFile);
+  const imgs=files.filter(isImgFile);
+  if(!pdfs.length&&!imgs.length){
+    msg('이미지(JPG, PNG 등) 또는 PDF 파일만 올릴 수 있어요.',true);
+    return;
+  }
+  if(pdfs.length){
+    S[listKey]=[pdfs[0]];
+  }else{
+    const sorted=[...imgs].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+    if(S[listKey].length===1&&isPdfFile(S[listKey][0])) S[listKey]=[];
+    S[listKey]=S[listKey].concat(sorted);
+  }
+  msg('');
+  renderFileChips(kind);
+  updateGoButton();
+}
+
+function renderFileChips(kind){
+  const listKey=kind==='exam'?'examFiles':'keyFiles';
+  const zone=$(kind==='exam'?'d-exam':'d-key');
+  const box=$(kind==='exam'?'exam-files':'key-files');
+  const clearRow=$(kind==='exam'?'exam-clear-row':'key-clear-row');
+  const files=S[listKey];
+  zone.classList.toggle('has',files.length>0);
+  zone.querySelector('span').textContent=files.length
+    ?(isPdfFile(files[0])?`PDF 선택됨: ${files[0].name}`:`이미지 ${files.length}장 선택됨 (추가 선택 가능)`)
+    :(kind==='exam'?'사진(JPG/PNG 여러 장 가능) 또는 PDF 선택 · 끌어다 놓기 · Ctrl+V 붙여넣기':'없으면 위 옵션으로 AI가 자동 풀이하거나 직접 정답을 입력할 수 있어요');
+
+  box.innerHTML='';
+  box.classList.toggle('hide',!files.length);
+  clearRow.classList.toggle('hide',!files.length);
+  files.forEach((f,idx)=>{
+    const chip=document.createElement('div');
+    chip.className='file-chip';
+    if(isImgFile(f)){
+      const img=document.createElement('img');
+      img.className='file-thumb';
+      const u=URL.createObjectURL(f);
+      img.onload=()=>{try{URL.revokeObjectURL(u)}catch(e){}};
+      img.src=u;
+      chip.appendChild(img);
+    }
+    const meta=document.createElement('div');
+    meta.className='file-meta';
+    const name=document.createElement('div');
+    name.className='file-name';
+    name.textContent=f.name||`이미지 ${idx+1}`;
+    const sub=document.createElement('div');
+    sub.className='file-sub';
+    sub.textContent=isPdfFile(f)?'PDF 문서':`${idx+1}쪽 · ${(f.size/1024).toFixed(0)}KB`;
+    meta.appendChild(name);meta.appendChild(sub);
+    chip.appendChild(meta);
+
+    const del=document.createElement('button');
+    del.className='file-del';
+    del.type='button';
+    del.title='제거';
+    del.textContent='×';
+    del.onclick=()=>{
+      S[listKey].splice(idx,1);
+      renderFileChips(kind);
+      updateGoButton();
+    };
+    chip.appendChild(del);
+    box.appendChild(chip);
+  });
+}
+
+bindDrop($('d-exam'),$('f-exam'),'exam');
+bindDrop($('d-key'),$('f-key'),'key');
+$('exam-clear').onclick=()=>{S.examFiles=[];renderFileChips('exam');updateGoButton()};
+$('key-clear').onclick=()=>{S.keyFiles=[];renderFileChips('key');updateGoButton()};
+
+window.addEventListener('paste',e=>{
+  if($('s-up').classList.contains('hide')) return;
+  const items=[...(e.clipboardData?.items||[])];
+  const pasted=[];
+  items.forEach((it,i)=>{
+    if(it.kind==='file'){
+      const f=it.getAsFile();
+      if(f&&(isImgFile(f)||isPdfFile(f))){
+        const named=f.name&&f.name!=='image.png'?f:new File([f],`붙여넣기_${Date.now()}_${i+1}.png`,{type:f.type||'image/png'});
+        pasted.push(named);
+      }
+    }
+  });
+  if(pasted.length){
+    e.preventDefault();
+    addFiles('exam',pasted);
+    msg(`클립보드에서 이미지 ${pasted.length}장을 시험지에 추가했어요.`);
+  }
+});
+
+/* ---------- 이미지 / PDF -> Canvas 변환 ---------- */
+async function loadImageToCanvas(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((res,rej)=>{
+      const el=new Image();
+      el.onload=()=>res(el);
+      el.onerror=()=>rej(new Error('이미지 파일을 읽을 수 없어요: '+file.name));
+      el.src=url;
+    });
+    const maxSide=2200;
+    const scale=Math.min(1,maxSide/Math.max(img.naturalWidth||img.width,img.naturalHeight||img.height));
+    const w=Math.max(1,Math.round((img.naturalWidth||img.width)*scale));
+    const h=Math.max(1,Math.round((img.naturalHeight||img.height)*scale));
+    const cv=document.createElement('canvas');
+    cv.width=w;cv.height=h;
+    const g=cv.getContext('2d');
+    g.fillStyle='#fff';
+    g.fillRect(0,0,w,h);
+    g.drawImage(img,0,0,w,h);
+    return cv;
+  }finally{
+    try{URL.revokeObjectURL(url)}catch(e){}
+  }
+}
+
+async function filesToCanvases(files,onProg){
+  if(!files.length) return [];
+  if(isPdfFile(files[0])){
+    await initPdf();
+    const pdf=await pdfjsLib.getDocument({data:await files[0].arrayBuffer()}).promise;
+    const canvases=[];
+    for(let p=1;p<=pdf.numPages;p++){
+      onProg?.((p-1)/pdf.numPages,`PDF ${p}/${pdf.numPages}쪽 렌더링 중…`);
+      const page=await pdf.getPage(p);
+      const baseVp=page.getViewport({scale:1});
+      const scale=Math.min(2,2200/Math.max(baseVp.width,baseVp.height));
+      const vp=page.getViewport({scale});
+      const cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(vp.width));
+      cv.height=Math.max(1,Math.round(vp.height));
+      const g=cv.getContext('2d');
+      g.fillStyle='#fff';
+      g.fillRect(0,0,cv.width,cv.height);
+      await page.render({canvasContext:g,viewport:vp}).promise;
+      canvases.push(cv);
+    }
+    return canvases;
+  }
+  const canvases=[];
+  for(let i=0;i<files.length;i++){
+    onProg?.(i/files.length,`이미지 ${i+1}/${files.length}장 준비 중…`);
+    canvases.push(await loadImageToCanvas(files[i]));
+  }
+  return canvases;
+}
+
+function canvasToBlobUrl(cv,q=0.9){
+  return new Promise(res=>cv.toBlob(b=>res(trackBlob(URL.createObjectURL(b))),'image/jpeg',q));
+}
+
+function canvasToJpegBase64(srcCv,maxDim=1600,q=0.85){
+  const scale=Math.min(1,maxDim/Math.max(srcCv.width,srcCv.height));
+  let cv=srcCv;
+  if(scale<1){
+    cv=document.createElement('canvas');
+    cv.width=Math.max(1,Math.round(srcCv.width*scale));
+    cv.height=Math.max(1,Math.round(srcCv.height*scale));
+    const g=cv.getContext('2d');
+    g.fillStyle='#fff';
+    g.fillRect(0,0,cv.width,cv.height);
+    g.drawImage(srcCv,0,0,cv.width,cv.height);
+  }
+  return cv.toDataURL('image/jpeg',q).split(',')[1];
+}
+
+async function cropBoxToUrl(pageCv,box,fallbackUrl){
+  if(!Array.isArray(box)||box.length!==4) return fallbackUrl;
+  let [ymin,xmin,ymax,xmax]=box.map(Number);
+  if([ymin,xmin,ymax,xmax].some(v=>Number.isNaN(v))) return fallbackUrl;
+  const W=pageCv.width,H=pageCv.height;
+  const pad=14;
+  const x0=Math.max(0,Math.floor((xmin/1000)*W)-pad);
+  const y0=Math.max(0,Math.floor((ymin/1000)*H)-pad);
+  const x1=Math.min(W,Math.ceil((xmax/1000)*W)+pad);
+  const y1=Math.min(H,Math.ceil((ymax/1000)*H)+pad);
+  const w=x1-x0,h=y1-y0;
+  if(w<40||h<30) return fallbackUrl;
+  const c=document.createElement('canvas');
+  c.width=w;c.height=h;
+  const g=c.getContext('2d');
+  g.fillStyle='#fff';g.fillRect(0,0,w,h);
+  g.drawImage(pageCv,x0,y0,w,h,0,0,w,h);
+  return await canvasToBlobUrl(c,0.92);
+}
+
+/* ---------- Google Gemini API 클라이언트 ---------- */
+async function listGeminiModels(apiKey){
+  const url=`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
+  const r=await fetch(url);
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok){
+    const err=new Error(data?.error?.message||`HTTP ${r.status}`);
+    err.status=r.status;
+    throw err;
+  }
+  const list=(data.models||[])
+    .filter(m=>(m.supportedGenerationMethods||[]).includes('generateContent')&&/gemini/i.test(m.name||''))
+    .map(m=>({
+      id:m.name.replace(/^models\//,''),
+      label:m.displayName?`${m.displayName} (${m.name.replace(/^models\//,'')})`:m.name.replace(/^models\//,'')
+    }))
+    .filter(m=>!/embedding|tts|imagen|veo|audio/i.test(m.id));
+  list.sort((a,b)=>{
+    const score=id=>/flash-latest/.test(id)?0:/flash/.test(id)?1:/pro/.test(id)?2:3;
+    return score(a.id)-score(b.id)||b.id.localeCompare(a.id);
+  });
+  return list;
+}
+
+function friendlyGeminiError(e){
+  const m=String(e?.message||'');
+  if(e?.status===400||e?.status===401||e?.status===403||/API_KEY_INVALID|API key not valid/i.test(m))
+    return 'Google API 키가 올바르지 않거나 권한이 없습니다. 키를 확인해 주세요.';
+  if(e?.status===429||/RESOURCE_EXHAUSTED|quota/i.test(m))
+    return 'API 호출 한도(Quota)를 초과했어요. 잠시 후 다시 시도하거나 모델을 변경해 주세요.';
+  if(e?.status===404)
+    return '선택한 Gemini 모델을 찾을 수 없어요. 다른 모델을 선택하거나 "연결 확인"을 눌러 주세요.';
+  if(/Failed to fetch|NetworkError/i.test(m))
+    return '네트워크 연결에 실패했어요. 인터넷 연결이나 방화벽을 확인해 주세요.';
+  return m||'Gemini API 처리 중 오류가 발생했어요.';
+}
+
+async function callGemini({apiKey,model,parts,responseSchema,temperature=0.1}){
+  const runOnce=async(targetModel)=>{
+    const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const body={
+      contents:[{parts}],
+      generationConfig:{
+        temperature,
+        responseMimeType:'application/json',
+        ...(responseSchema?{responseSchema}:{})
+      }
+    };
+    const r=await fetch(url,{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify(body)
+    });
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok){
+      const err=new Error(data?.error?.message||`HTTP ${r.status}`);
+      err.status=r.status;
+      throw err;
+    }
+    const text=(data?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
+    if(!text){
+      const reason=data?.candidates?.[0]?.finishReason||data?.promptFeedback?.blockReason||'EMPTY';
+      throw new Error(`응답 텍스트가 비어 있어요 (${reason}).`);
+    }
+    const clean=text.replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
+    return JSON.parse(clean);
+  };
+
+  let curModel=model||'gemini-flash-latest';
+  let triedFallback=false;
+  for(let attempt=0;attempt<3;attempt++){
+    try{
+      return await runOnce(curModel);
+    }catch(e){
+      if(e.status===404&&!triedFallback){
+        triedFallback=true;
+        if(curModel!=='gemini-flash-latest'){
+          curModel='gemini-flash-latest';
+          continue;
+        }
+        try{
+          const list=await listGeminiModels(apiKey);
+          const flash=list.find(m=>/flash/i.test(m.id))||list[0];
+          if(flash&&flash.id!==curModel){curModel=flash.id;continue}
+        }catch(_){}
+      }
+      if((e.status===429||e.status===503||e.status===500)&&attempt<2){
+        await new Promise(r=>setTimeout(r,1400*(attempt+1)));
+        continue;
+      }
+      throw e;
+    }
+  }
+}
+
+async function mapPool(items,limit,worker){
+  const results=new Array(items.length);
+  let next=0;
+  const workers=Array.from({length:Math.min(limit,items.length)},async()=>{
+    while(next<items.length){
+      const idx=next++;
+      results[idx]=await worker(items[idx],idx);
+    }
+  });
+  await Promise.all(workers);
+  return results;
+}
+
+/* ---------- Gemini 시험지 분석 & 정답지 인식 ---------- */
+function buildExamSchema(autoSolve){
+  const qProps={
+    number:{type:'STRING',description:'문제 번호 (예: 1, 2, 15)'},
+    passage:{type:'STRING',description:'공통 지문이나 <보기> 박스 내용. 없으면 빈 문자열'},
+    question:{type:'STRING',description:'문제 본문 텍스트. 수식은 $...$ LaTeX 사용'},
+    type:{type:'STRING',enum:['multiple','short'],description:'객관식이면 multiple, 주관식/서술형/단답형이면 short'},
+    choices:{
+      type:'ARRAY',
+      description:'객관식 보기 목록 (주관식이면 빈 배열)',
+      items:{
+        type:'OBJECT',
+        properties:{
+          num:{type:'STRING',description:'보기 번호 (1, 2, 3, 4, 5 등)'},
+          text:{type:'STRING',description:'번호 기호(①, 1) 등)를 제외한 보기 항목의 전체 내용'}
+        },
+        required:['num','text']
+      }
+    },
+    hasFigure:{type:'BOOLEAN',description:'문제에 그림, 도형, 그래프, 지도, 사진 또는 복잡한 표가 포함되어 있으면 true'},
+    box_2d:{
+      type:'ARRAY',
+      description:'이 문제 전체(번호, 지문/보기, 선지 포함)를 감싸는 [ymin, xmin, ymax, xmax] (0~1000 정규화 좌표)',
+      items:{type:'INTEGER'}
+    }
+  };
+  const req=['number','passage','question','type','choices','hasFigure','box_2d'];
+  if(autoSolve){
+    qProps.answer={type:'STRING',description:'정답 (객관식은 1~5 숫자 하나, 주관식은 정확한 답)'};
+    qProps.explanation={type:'STRING',description:'한국어 핵심 풀이 및 해설'};
+    req.push('answer','explanation');
+  }
+  return{
+    type:'OBJECT',
+    properties:{
+      questions:{
+        type:'ARRAY',
+        items:{type:'OBJECT',properties:qProps,required:req}
+      }
+    },
+    required:['questions']
+  };
+}
+
+function buildExamPrompt(autoSolve){
+  return [
+    '당신은 시험지 이미지 OCR 및 문제 분석 전문가입니다.',
+    '이 시험지 페이지 이미지에 있는 모든 문제를 읽기 순서대로 빠짐없이 추출하세요. (2단 편집이면 왼쪽 단 위->아래를 먼저 추출한 뒤 오른쪽 단 위->아래를 추출하세요.)',
+    '규칙:',
+    '1. number: 시험지에 적힌 문제 번호 숫자만 적으세요 (예: "1", "2").',
+    '2. passage: [1~3] 같은 공통 지문이나 문제 안의 <보기>, 대화문, 박스 지문이 있으면 원문 그대로 적으세요. 없으면 "".',
+    '3. question: 문제 발문 전체를 정확하게 옮겨 적으세요. 수학/과학 수식·분수·제곱근·기호만 $...$ 또는 $$...$$ LaTeX로 표기하고 일반 한글 문장은 평문으로 유지하세요.',
+    '4. type: 선지가 있는 객관식(①~⑤, 1)~5), A~E 등)이면 "multiple", 아니면 "short".',
+    '5. choices: 객관식이면 페이지에 보이는 모든 보기 항목을 순서대로 넣으세요. num은 "1","2","3","4","5" 형태로, text에는 앞의 원문자(①)나 번호(1))를 제거한 실제 보기 텍스트 전체를 넣으세요. 주관식이면 [].',
+    '6. hasFigure: 도형, 그래프, 사진, 지도, 그림, 복잡한 도표가 문제 풀이에 필요하면 true, 텍스트/수식 위주 문제면 false.',
+    '7. box_2d: 해당 문제 전체 영역(발문, 그림, 모든 보기 포함)을 감싸는 0~1000 정규화 좌표 [ymin, xmin, ymax, xmax].',
+    autoSolve
+      ?'8. answer & explanation: 각 문제를 직접 정확히 풀어 answer(객관식은 "1"~"5" 숫자 문자열, 주관식은 간결한 정답)와 한국어 explanation(왜 정답인지 알기 쉬운 단계별 해설)을 작성하세요.'
+      :'8. 문제가 하나도 없는 표지나 빈 페이지면 questions를 빈 배열 []로 반환하세요.'
+  ].join('\n');
+}
+
+function cleanChoiceText(t){
+  return String(t||'').trim().replace(/^(?:[①②③④⑤⑥⑦⑧⑨⑩]|\(?\d{1,2}\s*[.)]|\(?[A-Ea-e]\s*[.)])\s*/,'').trim();
+}
+function normChoiceNum(raw,idx){
+  const s=String(raw||'').trim();
+  const ci=CIRC.indexOf(s);
+  if(ci>=0) return String(ci+1);
+  const m=s.match(/\d+/);
+  if(m) return m[0];
+  const ai='ABCDEabcde'.indexOf(s);
+  if(ai>=0) return String((ai%5)+1);
+  return String(idx+1);
+}
+function normAnswer(val){
+  let s=String(val??'').trim();
+  if(!s) return '';
+  if(CIRC.includes(s)) return String(CIRC.indexOf(s)+1);
+  const mCirc=s.match(/^[①②③④⑤⑥⑦⑧⑨⑩]$/);
+  if(mCirc) return String(CIRC.indexOf(mCirc[0])+1);
+  s=s.replace(/\s+/g,' ');
+  if(/^0+\d+$/.test(s)) s=s.replace(/^0+(?=\d)/,'');
+  return s;
+}
+
+async function analyzeExamWithGemini({canvases,apiKey,model,autoSolve,onProg}){
+  const schema=buildExamSchema(autoSolve);
+  const prompt=buildExamPrompt(autoSolve);
+  let donePages=0;
+  const pageResults=await mapPool(canvases,CONCURRENCY,async(cv,pageIdx)=>{
+    const b64=canvasToJpegBase64(cv,1600,0.85);
+    const parsed=await callGemini({
+      apiKey,
+      model,
+      parts:[{text:prompt},{inlineData:{mimeType:'image/jpeg',data:b64}}],
+      responseSchema:schema,
+      temperature:0.1
+    });
+    const pageUrl=await canvasToBlobUrl(cv,0.88);
+    donePages++;
+    onProg?.(donePages/canvases.length,`AI가 시험지 분석 중… (${donePages}/${canvases.length}쪽 완료)`);
+    return {pageIdx,cv,pageUrl,questions:Array.isArray(parsed?.questions)?parsed.questions:[]};
+  });
+
+  const out=[];
+  const seenNums=new Set();
+  let seq=1;
+  for(const pr of pageResults){
+    for(const raw of pr.questions){
+      let numStr=String(raw.number||'').trim().replace(/[^\dA-Za-z-]/g,'');
+      if(!numStr) numStr=String(seq);
+      if(seenNums.has(numStr)){
+        let suffix=2;
+        while(seenNums.has(`${numStr}-${suffix}`)) suffix++;
+        numStr=`${numStr}-${suffix}`;
+      }
+      seenNums.add(numStr);
+      seq++;
+
+      const choices=Array.isArray(raw.choices)
+        ?raw.choices.map((c,idx)=>({num:normChoiceNum(c?.num,idx),text:cleanChoiceText(c?.text)})).filter(c=>c.text)
+        :[];
+      const type=(raw.type==='short'||choices.length===0)?'short':'multiple';
+      const cropUrl=await cropBoxToUrl(pr.cv,raw.box_2d,pr.pageUrl);
+      out.push({
+        n:numStr,
+        passage:String(raw.passage||'').trim(),
+        question:String(raw.question||'').trim(),
+        type,
+        choices,
+        hasFigure:Boolean(raw.hasFigure),
+        url:cropUrl,
+        pageUrl:pr.pageUrl,
+        aiAnswer:autoSolve?normAnswer(raw.answer):'',
+        explanation:autoSolve?String(raw.explanation||'').trim():''
+      });
+    }
+  }
+  return out;
+}
+
+async function extractAnswerKeyWithGemini({files,apiKey,model,onProg}){
+  const canvases=await filesToCanvases(files,onProg);
+  const schema={
+    type:'OBJECT',
+    properties:{
+      answers:{
+        type:'ARRAY',
+        items:{
+          type:'OBJECT',
+          properties:{
+            number:{type:'STRING'},
+            answer:{type:'STRING'}
+          },
+          required:['number','answer']
+        }
+      }
+    },
+    required:['answers']
+  };
+  const prompt='이 정답지 이미지에서 각 문제 번호(number)와 정답(answer)을 모두 추출하세요. 객관식 원문자(①~⑤)는 "1"~"5" 숫자로 바꾸어 적으세요.';
+  const resList=await mapPool(canvases,CONCURRENCY,async(cv)=>{
+    const b64=canvasToJpegBase64(cv,1600,0.85);
+    return await callGemini({
+      apiKey,
+      model,
+      parts:[{text:prompt},{inlineData:{mimeType:'image/jpeg',data:b64}}],
+      responseSchema:schema,
+      temperature:0
+    });
+  });
+  const key={};
+  for(const res of resList){
+    for(const item of (res?.answers||[])){
+      const n=String(item?.number||'').trim().replace(/[^\dA-Za-z-]/g,'');
+      const a=normAnswer(item?.answer);
+      if(n&&a) key[n]=a;
+    }
+  }
+  return key;
+}
+
+/* ---------- 오프라인 PDF 분할(기존 폴백) ---------- */
+async function splitExamOffline(file,cb){
+  await initPdf();
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  const SC=2,out=[],pageImgs=[];
+  let expected=1;
+  for(let p=1;p<=pdf.numPages;p++){
+    cb((p-1)/pdf.numPages,`${p}/${pdf.numPages}쪽 분석 중…`);
+    const page=await pdf.getPage(p),vp=page.getViewport({scale:SC});
+    const W=vp.width,H=vp.height;
+    const tc=await page.getTextContent();
+    const items=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>{
+      const t=pdfjsLib.Util.transform(vp.transform,i.transform);
+      return{s:i.str.trim(),x:t[4],y:t[5],h:Math.hypot(t[2],t[3])||12};
+    });
+    const cv=document.createElement('canvas');cv.width=W;cv.height=H;
+    await page.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise;
+    const pageUrl=await canvasToBlobUrl(cv,0.85);
+
+    const cands=[];
+    for(const it of items){
+      const m=it.s.match(/^(\d{1,3})\s*(?:[.)](?!\d)|$)/);
+      if(m&&it.y>H*0.04&&it.y<H*0.95) cands.push({n:+m[1],x:it.x,y:it.y,h:it.h});
+    }
+    const L=cands.filter(c=>c.x<W*0.45),R=cands.filter(c=>c.x>=W*0.45);
+    const lx=L.length?Math.min(...L.map(c=>c.x)):0;
+    const rx=R.length?Math.min(...R.map(c=>c.x)):0;
+    const La=L.filter(c=>c.x<lx+25).sort((a,b)=>a.y-b.y);
+    const Ra=R.filter(c=>c.x<rx+25).sort((a,b)=>a.y-b.y);
+    const two=Ra.length>=2;
+    const mid=two?(lx+rx)/2:W;
+    const ordered=two?[...La.map(c=>({...c,col:0})),...Ra.map(c=>({...c,col:1}))]:La.concat(Ra).sort((a,b)=>a.y-b.y).map(c=>({...c,col:0}));
+    const acc=[];
+    for(const c of ordered){if(c.n===expected){acc.push(c);expected++}}
+
+    for(const c of acc){
+      const same=acc.filter(o=>o.col===c.col&&o.y>c.y).sort((a,b)=>a.y-b.y)[0];
+      const x0=c.col===0?Math.max(0,(two?lx:Math.min(lx||c.x,c.x))-30):mid;
+      const x1=c.col===0?(two?mid:W):W;
+      const top=Math.max(0,c.y-c.h*1.2-6);
+      let bot;
+      if(same) bot=same.y-same.h*1.2-8;
+      else{
+        const inCol=items.filter(i=>i.x>=x0-5&&i.x<x1&&i.y>=c.y&&i.y<H*0.94);
+        bot=Math.min(H,Math.max(...inCol.map(i=>i.y),c.y)+c.h*0.8+12);
+      }
+      bot=Math.max(bot,top+30);
+      const w=x1-x0,h=bot-top;
+      const t=document.createElement('canvas');t.width=w;t.height=h;
+      const g=t.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,w,h);
+      g.drawImage(cv,x0,top,w,h,0,0,w,h);
+      out.push({n:String(c.n),passage:'',question:'',type:'multiple',choices:[],hasFigure:true,url:await canvasToBlobUrl(t,0.92),pageUrl,aiAnswer:'',explanation:''});
+    }
+    pageImgs.push(pageUrl);
+  }
+  if(out.length>=2) return{qs:out,mode:'문제'};
+  return{qs:pageImgs.map((u,i)=>({n:String(i+1),passage:'',question:'',type:'multiple',choices:[],hasFigure:true,url:u,pageUrl:u,aiAnswer:'',explanation:''})),mode:'페이지'};
+}
+
+/* ---------- 정답지 텍스트 해석(PDF) ---------- */
+function tokensToKey(text,max){
+  const toks=text.match(/[①②③④⑤]|\d+/g)||[];
+  const key={};let exp=1,i=0;
+  while(i<toks.length&&(!max||exp<=max)){
+    if(toks[i]===String(exp)&&i+1<toks.length){
+      const a=toks[i+1];
+      key[String(exp)]=CIRC.includes(a)?String(CIRC.indexOf(a)+1):a;
+      exp++;i+=2;
+    }else i++;
+  }
+  return key;
+}
+async function parsePdfKeyText(file){
+  await initPdf();
+  const pdf=await pdfjsLib.getDocument({data:await file.arrayBuffer()}).promise;
+  let txt='';
+  for(let p=1;p<=pdf.numPages;p++){
+    const tc=await (await pdf.getPage(p)).getTextContent();
+    txt+=tc.items.map(i=>i.str).join(' ')+' ';
+  }
+  return tokensToKey(txt,S.qs.length||0);
+}
+
+/* ---------- 분석 실행 ---------- */
+$('go').onclick=async()=>{
+  if(!S.examFiles.length) return;
+  const apiKey=getApiKey();
+  const model=getModel();
+  const autoSolve=$('opt-autosolve').checked;
+  const hasExamImages=S.examFiles.some(isImgFile);
+  const hasKeyImages=S.keyFiles.some(isImgFile);
+
+  if((hasExamImages||hasKeyImages)&&!apiKey){
+    msg('이미지 시험지/정답지를 분석하려면 위에서 Google Gemini API 키를 입력해 주세요.',true);
+    $('api-key').focus();
+    return;
+  }
+
+  $('go').disabled=true;
+  clearBlobs();
+  S.imgVisible={};
+  S.aiKeySource=false;
+  prog(0.03);
+
+  try{
+    if(apiKey){
+      msg('시험지 이미지를 준비하는 중…');
+      const canvases=await filesToCanvases(S.examFiles,(p,t)=>{prog(0.03+p*0.18);msg(t)});
+      const needAutoSolve=autoSolve&&!S.keyFiles.length;
+      msg(`Gemini AI로 ${canvases.length}쪽 분석 중…`);
+      const qs=await analyzeExamWithGemini({
+        canvases,
+        apiKey,
+        model,
+        autoSolve:needAutoSolve,
+        onProg:(p,t)=>{prog(0.22+p*0.6);msg(t)}
+      });
+      if(!qs.length) throw new Error('시험지에서 문제를 찾지 못했어요. 선명한 시험지 이미지를 올려주세요.');
+      S.qs=qs;
+      S.mode='ai';
+      S.key={};
+
+      if(S.keyFiles.length){
+        msg('정답지를 분석하는 중…');prog(0.86);
+        if(S.keyFiles.length===1&&isPdfFile(S.keyFiles[0])){
+          const textKey=await parsePdfKeyText(S.keyFiles[0]);
+          if(Object.keys(textKey).length>=Math.max(1,Math.floor(S.qs.length*0.5))){
+            S.key=textKey;
+          }else{
+            S.key=await extractAnswerKeyWithGemini({files:S.keyFiles,apiKey,model,onProg:(p,t)=>{prog(0.86+p*0.12);msg(t)}});
+          }
+        }else{
+          S.key=await extractAnswerKeyWithGemini({files:S.keyFiles,apiKey,model,onProg:(p,t)=>{prog(0.86+p*0.12);msg(t)}});
+        }
+      }else if(needAutoSolve){
+        S.qs.forEach(q=>{if(q.aiAnswer) S.key[q.n]=q.aiAnswer});
+        S.aiKeySource=Object.keys(S.key).length>0;
+      }
+    }else{
+      msg('PDF를 읽는 중…');
+      const r=await splitExamOffline(S.examFiles[0],(p,t)=>{prog(p*0.85);msg(t)});
+      S.qs=r.qs;S.mode=r.mode;S.key={};
+      if(S.keyFiles.length&&isPdfFile(S.keyFiles[0])){
+        msg('정답지를 읽는 중…');prog(0.9);
+        S.key=await parsePdfKeyText(S.keyFiles[0]);
+      }
+    }
+    prog(1);
+    msg('');
+    showReview();
+  }catch(e){
+    console.error(e);
+    msg(apiKey?friendlyGeminiError(e):'PDF를 읽지 못했어요. 암호가 걸렸거나 손상된 파일일 수 있어요.',true);
+  }finally{
+    updateGoButton();
+  }
+};
+
+/* ---------- 수식 & 텍스트 안전 렌더링 ---------- */
+function escHtml(s){
+  return String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function renderRichText(el,raw){
+  const text=String(raw??'');
+  el.innerHTML=escHtml(text).replace(/\n/g,'<br>');
+  if(typeof renderMathInElement==='function'){
+    try{
+      renderMathInElement(el,{
+        delimiters:[
+          {left:'$$',right:'$$',display:true},
+          {left:'$',right:'$',display:false},
+          {left:'\\(',right:'\\)',display:false},
+          {left:'\\[',right:'\\]',display:true}
+        ],
+        throwOnError:false
+      });
+    }catch(e){}
+  }
+}
+function formatChoiceMarker(num){
+  const idx=parseInt(num,10);
+  if(idx>=1&&idx<=CIRC.length&&String(idx)===String(num).trim()) return CIRC[idx-1];
+  return String(num);
+}
+function formatAnswerDisplay(val,q){
+  const s=String(val??'').trim();
+  if(!s) return '-';
+  if(q&&q.type==='multiple'){
+    const idx=parseInt(s,10);
+    if(idx>=1&&idx<=CIRC.length&&String(idx)===s){
+      const found=q.choices?.find(c=>String(c.num)===s);
+      return found?`${CIRC[idx-1]} (${s}) ${found.text.slice(0,40)}${found.text.length>40?'…':''}`:`${CIRC[idx-1]} (${s})`;
+    }
+  }
+  return s;
+}
+
+/* ---------- 화면 전환 ---------- */
+function show(id){['s-up','s-review','s-solve','s-end'].forEach(s=>$(s).classList.toggle('hide',s!==id));window.scrollTo(0,0)}
+
+/* ---------- 확인 화면 ---------- */
+function showReview(){
+  const n=S.qs.length,k=Object.keys(S.key).length;
+  const mc=S.qs.filter(q=>q.type==='multiple').length;
+  const sa=n-mc;
+  if(S.mode==='ai'){
+    $('revsum').textContent=`AI가 총 ${n}문제(객관식 ${mc}개 · 주관식 ${sa}개)를 인식했어요. 정답 ${k}개가 준비됐어요.`;
+  }else if(S.mode==='페이지'){
+    $('revsum').textContent=`문제 번호를 찾지 못해 ${n}쪽을 한 장씩 나눴어요. 정답 ${k}개를 인식했어요.`;
+  }else{
+    $('revsum').textContent=`문제 ${n}개를 나눴어요. 정답 ${k}개를 인식했어요.${S.keyFiles.length&&k<n?' 모자란 정답은 아래에서 채워주세요.':''}`;
+  }
+  $('key-source-note').textContent=S.aiKeySource?'AI 자동 생성 정답 (확인 후 수정 가능)':(S.keyFiles.length?'정답지 인식 결과':'');
+
+  const g=$('keygrid');g.innerHTML='';
+  S.qs.forEach(q=>{
+    const l=document.createElement('label');
+    const sp=document.createElement('span');
+    sp.textContent=`${q.n}번`;
+    const inp=document.createElement('input');
+    inp.value=S.key[q.n]||'';inp.placeholder='-';
+    inp.oninput=()=>{const v=normAnswer(inp.value);if(v)S.key[q.n]=v;else delete S.key[q.n]};
+    l.appendChild(sp);l.appendChild(inp);g.appendChild(l);
+  });
+
+  renderReviewPreview();
+  show('s-review');
+}
+
+function renderReviewPreview(){
+  const card=$('rev-preview-card');
+  const box=$('rev-preview');
+  const hasAnyText=S.qs.some(q=>q.question||q.passage||(q.choices&&q.choices.length));
+  card.classList.toggle('hide',!hasAnyText);
+  box.innerHTML='';
+  if(!hasAnyText) return;
+
+  S.qs.forEach(q=>{
+    const item=document.createElement('div');
+    item.className='rev-item';
+
+    const head=document.createElement('div');
+    head.className='rev-head';
+    const bNum=document.createElement('b');
+    bNum.textContent=`${q.n}번`;
+    const tBadge=document.createElement('span');
+    tBadge.className='type-badge';
+    tBadge.textContent=q.type==='multiple'?`객관식 (${q.choices.length}개 보기)`:'주관식';
+    head.appendChild(bNum);head.appendChild(tBadge);
+    if(q.hasFigure){
+      const fBadge=document.createElement('span');
+      fBadge.className='type-badge';
+      fBadge.textContent='그림/도표 포함';
+      head.appendChild(fBadge);
+    }
+    item.appendChild(head);
+
+    if(q.passage){
+      const pEl=document.createElement('div');
+      pEl.className='passage-box';
+      pEl.style.fontSize='13.5px';
+      pEl.style.marginBottom='8px';
+      renderRichText(pEl,q.passage);
+      item.appendChild(pEl);
+    }
+    if(q.question){
+      const qEl=document.createElement('div');
+      qEl.className='rev-q';
+      renderRichText(qEl,q.question);
+      item.appendChild(qEl);
+    }
+    if(q.choices&&q.choices.length){
+      const cWrap=document.createElement('div');
+      cWrap.className='rev-choices';
+      q.choices.forEach(c=>{
+        const line=document.createElement('div');
+        line.className='rev-choice-line';
+        renderRichText(line,`${formatChoiceMarker(c.num)} ${c.text}`);
+        cWrap.appendChild(line);
+      });
+      item.appendChild(cWrap);
+    }
+    box.appendChild(item);
+  });
+}
+
+$('rev-toggle-preview').onclick=()=>{
+  const hidden=$('rev-preview').classList.toggle('hide');
+  $('rev-toggle-preview').textContent=hidden?'펼치기':'접기';
+};
+$('back').onclick=()=>{updateGoButton();show('s-up')};
+$('bulkgo').onclick=()=>{
+  const v=$('bulk').value.trim();if(!v)return;
+  const arr=/[\s,]/.test(v)?v.split(/[\s,]+/):v.split('');
+  arr.forEach((a,i)=>{
+    const nVal=normAnswer(a);
+    if(S.qs[i]&&nVal) S.key[S.qs[i].n]=nVal;
+  });
+  showReview();
+};
+
+/* ---------- 풀이 ---------- */
+$('start').onclick=()=>{
+  S.ans={};S.done={};S.order=S.qs.map((_,i)=>i);S.cur=0;
+  S.endOnlyWrong=false;
+  $('end-filter').textContent='오답만 보기';
+  startTimer();render();show('s-solve');
+};
+function startTimer(){
+  S.t0=Date.now();clearInterval(S.tick);
+  S.tick=setInterval(()=>{
+    const s=Math.floor((Date.now()-S.t0)/1000);
+    $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  },500);
+}
+function startTimerKeep(){
+  clearInterval(S.tick);
+  S.tick=setInterval(()=>{
+    const s=Math.floor((Date.now()-S.t0)/1000);
+    $('timer').textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  },500);
+}
+const cur=()=>S.qs[S.order[S.cur]];
+const hasKey=q=>S.key[q.n]!==undefined&&String(S.key[q.n]).trim()!=='';
+
+function render(){
+  const q=cur(),i=S.order[S.cur];
+  $('qnum').textContent=S.mode==='페이지'?`${q.n}쪽`:`${q.n}번`;
+  $('qtype').textContent=q.type==='short'?'주관식':'객관식';
+  $('qprog').textContent=`${S.cur+1} / ${S.order.length}`;
+
+  // 지문 & 문제 본문
+  const pEl=$('qpassage');
+  if(q.passage){pEl.classList.remove('hide');renderRichText(pEl,q.passage)}
+  else{pEl.classList.add('hide');pEl.innerHTML=''}
+
+  const qEl=$('qtext');
+  if(q.question){qEl.classList.remove('hide');renderRichText(qEl,q.question)}
+  else{qEl.classList.add('hide');qEl.innerHTML=''}
+
+  // 원본 이미지 표시/토글
+  const hasImg=!!q.url;
+  const hasText=!!(q.question||q.passage||(q.choices&&q.choices.length));
+  if(S.imgVisible[i]===undefined) S.imgVisible[i]=!hasText||q.hasFigure;
+  const showImg=hasImg&&S.imgVisible[i];
+  $('qimg-bar').classList.toggle('hide',!hasImg);
+  $('qimg-wrap').classList.toggle('hide',!showImg);
+  $('qimg-zoom').classList.toggle('hide',!showImg);
+  $('qimg-toggle').textContent=showImg?'원본 이미지 숨기기':'원본 이미지 보기';
+  $('qimg-hint').textContent=q.hasFigure?'그림·도표 포함 문제 (원본 크롭)':'원본 시험지 문제 영역';
+  if(hasImg) $('qimg').src=q.url;
+
+  const locked=!!S.done[i],a=S.ans[i]||'',k=S.key[q.n];
+  const hasRichChoices=Array.isArray(q.choices)&&q.choices.length>0;
+  const fallbackObjective=(q.type!=='short')&&!hasRichChoices&&!(hasKey(q)&&(String(k).length>1||+k>5||+k<1));
+
+  // 1) 텍스트 인식된 객관식 항목 전체 표시
+  const cl=$('choice-list');
+  cl.innerHTML='';
+  cl.classList.toggle('hide',!hasRichChoices||q.type==='short');
+  if(hasRichChoices&&q.type!=='short'){
+    q.choices.forEach(c=>{
+      const val=String(c.num);
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.className='choice-item';
+      if(val===a) btn.classList.add('sel');
+      if(locked&&hasKey(q)){
+        if(normCompare(val)===normCompare(k)) btn.classList.add('ok');
+        else if(val===a) btn.classList.add('no');
+      }
+      btn.disabled=locked;
+      const numSpan=document.createElement('span');
+      numSpan.className='c-num';
+      numSpan.textContent=formatChoiceMarker(c.num);
+      const txtSpan=document.createElement('span');
+      txtSpan.className='c-txt';
+      renderRichText(txtSpan,c.text);
+      btn.appendChild(numSpan);btn.appendChild(txtSpan);
+      btn.onclick=()=>{S.ans[i]=val;$('short').value='';render()};
+      cl.appendChild(btn);
+    });
+  }
+
+  // 2) 오프라인 PDF 전용 ①~⑤ 버튼 폴백
+  const ch=$('choices');
+  ch.innerHTML='';
+  ch.classList.toggle('hide',hasRichChoices||!fallbackObjective);
+  if(!hasRichChoices&&fallbackObjective){
+    for(let c=1;c<=5;c++){
+      const b=document.createElement('button');b.textContent=CIRC[c-1];
+      if(String(c)===a) b.classList.add('sel');
+      if(locked&&hasKey(q)){
+        if(String(c)===String(k)) b.classList.add('ok');
+        else if(String(c)===a) b.classList.add('no');
+      }
+      b.disabled=locked;
+      b.onclick=()=>{S.ans[i]=String(c);$('short').value='';render()};
+      ch.appendChild(b);
+    }
+  }
+
+  // 3) 주관식 입력창
+  const showShort=q.type==='short'||(!hasRichChoices);
+  $('short-wrap').classList.toggle('hide',!showShort);
+  $('short').value=(q.type!=='short'&&(hasRichChoices||fallbackObjective)&&/^[1-5]$/.test(a))?'':a;
+  $('short').disabled=locked;
+
+  $('submit').classList.toggle('hide',locked);
+  $('submit').disabled=!a;
+  $('redo').classList.toggle('hide',!locked);
+
+  // 채점 결과
+  const r=$('result');r.innerHTML='';
+  if(locked){
+    if(!hasKey(q)) r.innerHTML=`<div class="result na">제출했어요. (정답 정보가 없어요)</div>`;
+    else if(S.done[i]==='ok') r.innerHTML=`<div class="result ok">정답이에요! 🎉</div>`;
+    else{
+      const div=document.createElement('div');
+      div.className='result no';
+      div.append('오답이에요. 정답은 ');
+      const ansSpan=document.createElement('span');
+      renderRichText(ansSpan,formatAnswerDisplay(k,q));
+      div.appendChild(ansSpan);
+      div.append(' 입니다.');
+      r.appendChild(div);
+    }
+  }
+
+  // AI 해설 영역
+  const ew=$('explain-wrap');
+  ew.innerHTML='';
+  if(locked&&(q.explanation||getApiKey())){
+    ew.classList.remove('hide');
+    if(q.explanation){
+      const box=document.createElement('div');
+      box.className='explain-box';
+      const title=document.createElement('b');
+      title.textContent='AI 해설';
+      const body=document.createElement('div');
+      renderRichText(body,q.explanation);
+      box.appendChild(title);box.appendChild(body);
+      ew.appendChild(box);
+    }else{
+      const btn=document.createElement('button');
+      btn.type='button';
+      btn.className='btn ghost sm';
+      btn.textContent='AI 해설 보기';
+      btn.onclick=()=>fetchExplanationFor(i,btn);
+      ew.appendChild(btn);
+    }
+  }else{
+    ew.classList.add('hide');
+  }
+
+  $('prev').disabled=S.cur===0;
+  $('next').textContent=S.cur===S.order.length-1?'결과 보기':'다음 →';
+  drawMap('map',true);
+}
+
+$('qimg-toggle').onclick=()=>{
+  const i=S.order[S.cur];
+  S.imgVisible[i]=!S.imgVisible[i];
+  render();
+};
+$('qimg-zoom').onclick=()=>openLightbox(cur().url||cur().pageUrl);
+$('qimg').onclick=()=>openLightbox(cur().url||cur().pageUrl);
+function openLightbox(src){
+  if(!src) return;
+  $('lightbox-img').src=src;
+  $('lightbox').classList.remove('hide');
+}
+$('lightbox').onclick=()=>$('lightbox').classList.add('hide');
+
+async function fetchExplanationFor(idx,btn){
+  const apiKey=getApiKey();
+  if(!apiKey) return;
+  const q=S.qs[idx];
+  btn.disabled=true;
+  btn.textContent='해설 생성 중…';
+  try{
+    const parts=[];
+    const promptLines=[
+      '다음 시험 문제의 핵심 풀이와 정답 해설을 한국어로 알기 쉽게 작성하세요.',
+      '수식은 $...$ LaTeX로 표기하세요.',
+      q.passage?`지문:\n${q.passage}`:'',
+      q.question?`문제:\n${q.question}`:'',
+      q.choices?.length?`보기:\n${q.choices.map(c=>`${c.num}) ${c.text}`).join('\n')}`:'',
+      hasKey(q)?`정답: ${S.key[q.n]}`:''
+    ].filter(Boolean).join('\n\n');
+    parts.push({text:promptLines});
+    if(q.url){
+      const b64=await blobUrlToBase64(q.url);
+      if(b64) parts.push({inlineData:{mimeType:'image/jpeg',data:b64}});
+    }
+    const schema={
+      type:'OBJECT',
+      properties:{
+        answer:{type:'STRING'},
+        explanation:{type:'STRING'}
+      },
+      required:['answer','explanation']
+    };
+    const res=await callGemini({apiKey,model:getModel(),parts,responseSchema:schema,temperature:0.2});
+    q.explanation=String(res?.explanation||'해설을 생성하지 못했어요.').trim();
+    if(!hasKey(q)&&res?.answer) S.key[q.n]=normAnswer(res.answer);
+    render();
+  }catch(e){
+    btn.disabled=false;
+    btn.textContent='AI 해설 다시 시도';
+    alert(friendlyGeminiError(e));
+  }
+}
+
+async function blobUrlToBase64(url){
+  try{
+    const blob=await (await fetch(url)).blob();
+    return await new Promise(res=>{
+      const fr=new FileReader();
+      fr.onload=()=>res(String(fr.result||'').split(',')[1]||'');
+      fr.onerror=()=>res('');
+      fr.readAsDataURL(blob);
+    });
+  }catch(e){return ''}
+}
+
+function status(i){return S.done[i]||(S.ans[i]?'ans':'')}
+function drawMap(id,jump){
+  const m=$(id);m.innerHTML='';
+  S.qs.forEach((q,i)=>{
+    if(!S.order.includes(i)&&jump) return;
+    const b=document.createElement('button');b.textContent=q.n;
+    const st=status(i);if(st&&(id==='endmap'?S.done[i]:true)) b.classList.add(st);
+    if(jump&&S.order[S.cur]===i) b.classList.add('cur');
+    b.onclick=()=>{
+      let idxInOrder=S.order.indexOf(i);
+      if(idxInOrder===-1){S.order=S.qs.map((_,k)=>k);idxInOrder=i}
+      S.cur=idxInOrder;
+      if(id==='endmap') startTimerKeep();
+      show('s-solve');
+      render();
+    };
+    m.appendChild(b);
+  });
+}
+
+$('short').oninput=()=>{
+  const i=S.order[S.cur];
+  const v=$('short').value.trim();
+  S.ans[i]=v;
+  $('submit').disabled=!v;
+  document.querySelectorAll('#choices button, #choice-list .choice-item').forEach(b=>b.classList.remove('sel'));
+};
+
+function normCompare(v){
+  return normAnswer(v).toLowerCase().replace(/\s+/g,'');
+}
+function submit(){
+  const q=cur(),i=S.order[S.cur];
+  if(!S.ans[i]||S.done[i]) return;
+  S.done[i]=hasKey(q)?(normCompare(S.ans[i])===normCompare(S.key[q.n])?'ok':'no'):'sub';
+  render();
+}
+$('submit').onclick=submit;
+$('redo').onclick=()=>{const i=S.order[S.cur];delete S.done[i];delete S.ans[i];render()};
+$('prev').onclick=()=>{if(S.cur>0){S.cur--;render();window.scrollTo(0,0)}};
+$('next').onclick=()=>{if(S.cur<S.order.length-1){S.cur++;render();window.scrollTo(0,0)}else finish()};
+$('finish').onclick=finish;
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&!$('lightbox').classList.contains('hide')){$('lightbox').classList.add('hide');return}
+  if($('s-solve').classList.contains('hide')||e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA') return;
+  const q=cur(),i=S.order[S.cur];
+  if(/^[1-9]$/.test(e.key)&&!S.done[i]&&q.type!=='short'){
+    const maxC=q.choices?.length||5;
+    if(+e.key<=maxC){S.ans[i]=e.key;render()}
+  }else if(e.key==='Enter') submit();
+  else if(e.key==='ArrowRight') $('next').click();
+  else if(e.key==='ArrowLeft') $('prev').click();
+});
+
+/* ---------- 결과 ---------- */
+function finish(){
+  clearInterval(S.tick);
+  const all=S.qs.map((_,i)=>i);
+  const ok=all.filter(i=>S.done[i]==='ok').length,no=all.filter(i=>S.done[i]==='no').length;
+  const skip=all.length-ok-no;
+  $('score').textContent=Object.keys(S.key).length?`${ok} / ${all.length}`:`${all.length} 문제`;
+  const sec=Math.floor((Date.now()-S.t0)/1000);
+  $('stat').innerHTML=`<span>정답 <b>${ok}</b></span><span>오답 <b>${no}</b></span><span>안 푼/미채점 <b>${skip}</b></span><span>시간 <b>${Math.floor(sec/60)}분 ${sec%60}초</b></span>`;
+  $('e-wrong').classList.toggle('hide',!all.some(i=>S.done[i]!=='ok'));
+  const prevOrder=S.order;S.order=all;drawMap('endmap',false);S.order=prevOrder;
+  renderEndReview();
+  show('s-end');
+}
+
+function renderEndReview(){
+  const box=$('end-review');
+  box.innerHTML='';
+  const indices=S.qs.map((_,i)=>i).filter(i=>!S.endOnlyWrong||S.done[i]==='no');
+  if(!indices.length){
+    box.innerHTML='<div class="small">표시할 문항이 없어요.</div>';
+    return;
+  }
+  indices.forEach(i=>{
+    const q=S.qs[i],st=S.done[i];
+    const item=document.createElement('div');
+    item.className='end-item'+(st==='ok'?' ok':st==='no'?' no':'');
+    const head=document.createElement('div');
+    head.className='row';
+    head.style.marginBottom='6px';
+    const b=document.createElement('b');
+    b.textContent=`${q.n}번`;
+    const badge=document.createElement('span');
+    badge.className='type-badge';
+    badge.textContent=st==='ok'?'정답':st==='no'?'오답':(S.ans[i]?'제출':'미응시');
+    head.appendChild(b);head.appendChild(badge);
+    item.appendChild(head);
+
+    if(q.question){
+      const qEl=document.createElement('div');
+      qEl.className='rev-q';
+      renderRichText(qEl,q.question);
+      item.appendChild(qEl);
+    }
+    const ansLine=document.createElement('div');
+    ansLine.className='small';
+    ansLine.append('내 답: ');
+    const myB=document.createElement('b');
+    renderRichText(myB,formatAnswerDisplay(S.ans[i],q));
+    ansLine.appendChild(myB);
+    ansLine.append(' · 정답: ');
+    const keyB=document.createElement('b');
+    renderRichText(keyB,hasKey(q)?formatAnswerDisplay(S.key[q.n],q):'-');
+    ansLine.appendChild(keyB);
+    item.appendChild(ansLine);
+
+    if(q.explanation){
+      const ex=document.createElement('div');
+      ex.className='explain-box';
+      ex.style.marginTop='8px';
+      const eb=document.createElement('b');eb.textContent='AI 해설';
+      const et=document.createElement('div');renderRichText(et,q.explanation);
+      ex.appendChild(eb);ex.appendChild(et);
+      item.appendChild(ex);
+    }
+    box.appendChild(item);
+  });
+}
+
+$('end-filter').onclick=()=>{
+  S.endOnlyWrong=!S.endOnlyWrong;
+  $('end-filter').textContent=S.endOnlyWrong?'전체 보기':'오답만 보기';
+  renderEndReview();
+};
+$('e-back').onclick=()=>{startTimerKeep();show('s-solve');render()};
+$('e-wrong').onclick=()=>{
+  const w=S.qs.map((_,i)=>i).filter(i=>S.done[i]!=='ok');
+  w.forEach(i=>{delete S.done[i];delete S.ans[i]});
+  S.order=w;S.cur=0;startTimer();render();show('s-solve');
+};
+$('e-all').onclick=()=>{$('start').click()};
+
+$('btn-demo').onclick=()=>{
+  clearBlobs();
+  const c=document.createElement('canvas');
+  c.width=480;c.height=220;
+  const g=c.getContext('2d');
+  g.fillStyle='#ffffff';g.fillRect(0,0,480,220);
+  g.strokeStyle='#4256e8';g.lineWidth=3;
+  g.beginPath();g.moveTo(90,180);g.lineTo(390,180);g.lineTo(200,45);g.closePath();g.stroke();
+  g.fillStyle='#1c2033';g.font='bold 18px sans-serif';
+  g.fillText('도형 예시 이미지 (밑변 6, 높이 4인 삼각형 ABC)',36,206);
+  const imgUrl=c.toDataURL('image/png');
+
+  S.mode='ai';
+  S.aiKeySource=true;
+  S.imgVisible={};
+  S.qs=[
+    {
+      n:'1',
+      passage:'<보기>\n다음 식에서 $x > 0$일 때 성립하는 조건을 고르시오.',
+      question:'이차방정식 $x^2 - 5x + 6 = 0$의 두 근의 합과 곱의 차는?',
+      type:'multiple',
+      choices:[
+        {num:'1',text:'$-1$'},
+        {num:'2',text:'$0$'},
+        {num:'3',text:'$1$'},
+        {num:'4',text:'$2$'},
+        {num:'5',text:'$11$'}
+      ],
+      hasFigure:false,
+      url:imgUrl,
+      pageUrl:imgUrl,
+      aiAnswer:'1',
+      explanation:'근과 계수의 관계에 의해 두 근의 합은 $5$, 곱은 $6$이므로 $5 - 6 = -1$입니다.'
+    },
+    {
+      n:'2',
+      passage:'',
+      question:'다음 그림의 삼각형 ABC의 넓이는?',
+      type:'multiple',
+      choices:[
+        {num:'1',text:'6'},
+        {num:'2',text:'12'},
+        {num:'3',text:'18'},
+        {num:'4',text:'24'},
+        {num:'5',text:'30'}
+      ],
+      hasFigure:true,
+      url:imgUrl,
+      pageUrl:imgUrl,
+      aiAnswer:'2',
+      explanation:'삼각형의 넓이는 $\\frac{1}{2} \\times 6 \\times 4 = 12$입니다.'
+    },
+    {
+      n:'3',
+      passage:'',
+      question:'광합성이 일어나는 세포 소기관의 이름을 쓰시오.',
+      type:'short',
+      choices:[],
+      hasFigure:false,
+      url:imgUrl,
+      pageUrl:imgUrl,
+      aiAnswer:'엽록체',
+      explanation:'식물 세포의 엽록체에서 빛에너지를 이용해 광합성이 일어납니다.'
+    }
+  ];
+  S.key={'1':'1','2':'2','3':'엽록체'};
+  showReview();
+};
+</script>
+</body>
+</html>
