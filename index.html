@@ -159,8 +159,10 @@ select.t{cursor:pointer}
           <button class="btn ghost sm" type="button" id="toggle-key">보기</button>
         </div>
         <select class="t" id="api-model" style="width:auto;min-width:210px">
-          <option value="gemini-flash-latest">Gemini Flash 최신 (빠름 · 추천)</option>
+          <option value="gemini-flash-latest">Gemini Flash 최신 (기본 · 추천)</option>
+          <option value="gemini-flash-lite-latest">Gemini Flash-Lite 최신 (무료 한도 여유 · 빠름)</option>
           <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+          <option value="gemini-2.5-flash-lite">Gemini 2.5 Flash-Lite</option>
           <option value="gemini-2.5-pro">Gemini 2.5 Pro (고정확도)</option>
         </select>
         <button class="btn ghost sm" type="button" id="btn-check-api">연결 확인</button>
@@ -316,7 +318,8 @@ const $=id=>document.getElementById(id);
 const CIRC='①②③④⑤⑥⑦⑧⑨⑩';
 const LS_KEY='exam_gemini_api_key';
 const LS_MODEL='exam_gemini_model';
-const CONCURRENCY=3;
+const CONCURRENCY=1;
+const PAGES_PER_BATCH=3;
 
 const S={
   examFiles:[],
@@ -666,9 +669,9 @@ async function listGeminiModels(apiKey){
       id:m.name.replace(/^models\//,''),
       label:m.displayName?`${m.displayName} (${m.name.replace(/^models\//,'')})`:m.name.replace(/^models\//,'')
     }))
-    .filter(m=>!/embedding|tts|imagen|veo|audio/i.test(m.id));
+    .filter(m=>!/embedding|tts|imagen|veo|audio|image-generation|robotics|computer-use/i.test(m.id));
   list.sort((a,b)=>{
-    const score=id=>/flash-latest/.test(id)?0:/flash/.test(id)?1:/pro/.test(id)?2:3;
+    const score=id=>/flash-lite-latest/.test(id)?0:/flash-lite/.test(id)?1:/flash-latest/.test(id)?2:/flash/.test(id)?3:/pro/.test(id)?4:5;
     return score(a.id)-score(b.id)||b.id.localeCompare(a.id);
   });
   return list;
@@ -678,8 +681,14 @@ function friendlyGeminiError(e){
   const m=String(e?.message||'');
   if(e?.status===400||e?.status===401||e?.status===403||/API_KEY_INVALID|API key not valid/i.test(m))
     return 'Google API 키가 올바르지 않거나 권한이 없습니다. 키를 확인해 주세요.';
-  if(e?.status===429||/RESOURCE_EXHAUSTED|quota/i.test(m))
-    return 'API 호출 한도(Quota)를 초과했어요. 잠시 후 다시 시도하거나 모델을 변경해 주세요.';
+  if(e?.status===429||/RESOURCE_EXHAUSTED|quota/i.test(m)){
+    const shortMsg=m.length>140?m.slice(0,140)+'…':m;
+    if(/limit:\s*0\b/i.test(m))
+      return `선택한 모델의 무료 할당량이 0으로 제한되어 있어요. 모델에서 "Flash-Lite"를 선택하거나 AI Studio 할당량을 확인해 주세요. (${shortMsg})`;
+    if(/PerDay|daily|RPD/i.test(m))
+      return `일일 무료 API 호출 한도를 초과했어요. 다른 모델(예: Flash-Lite)로 바꾸거나 잠시 후 다시 시도해 주세요. (${shortMsg})`;
+    return `분당/단기 API 호출 한도(Quota)를 초과했어요. 30초~1분 후 다시 시도하거나 Flash-Lite 모델을 선택해 주세요. (${shortMsg})`;
+  }
   if(e?.status===404)
     return '선택한 Gemini 모델을 찾을 수 없어요. 다른 모델을 선택하거나 "연결 확인"을 눌러 주세요.';
   if(/Failed to fetch|NetworkError/i.test(m))
@@ -687,7 +696,32 @@ function friendlyGeminiError(e){
   return m||'Gemini API 처리 중 오류가 발생했어요.';
 }
 
-async function callGemini({apiKey,model,parts,responseSchema,temperature=0.1}){
+function parseRetryMs(data,msgText){
+  const details=Array.isArray(data?.error?.details)?data.error.details:[];
+  for(const d of details){
+    if(d?.retryDelay){
+      const sec=parseFloat(String(d.retryDelay).replace(/s$/i,''));
+      if(!Number.isNaN(sec)&&sec>0) return Math.min(35000,Math.ceil(sec*1000)+500);
+    }
+  }
+  const m=String(msgText||'').match(/retry in\s+([\d.]+)s/i);
+  if(m){
+    const sec=parseFloat(m[1]);
+    if(!Number.isNaN(sec)&&sec>0) return Math.min(35000,Math.ceil(sec*1000)+500);
+  }
+  return 0;
+}
+
+async function waitWithCountdown(ms,onStatus,prefix){
+  const end=Date.now()+ms;
+  while(Date.now()<end){
+    const rem=Math.max(1,Math.ceil((end-Date.now())/1000));
+    onStatus?.(`${prefix} (${rem}초 후 자동 재시도)`);
+    await new Promise(r=>setTimeout(r,Math.min(1000,end-Date.now())));
+  }
+}
+
+async function callGemini({apiKey,model,parts,responseSchema,temperature=0.1,onStatus,onModelChange}){
   const runOnce=async(targetModel)=>{
     const url=`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
     const body={
@@ -707,6 +741,7 @@ async function callGemini({apiKey,model,parts,responseSchema,temperature=0.1}){
     if(!r.ok){
       const err=new Error(data?.error?.message||`HTTP ${r.status}`);
       err.status=r.status;
+      err.retryMs=parseRetryMs(data,err.message);
       throw err;
     }
     const text=(data?.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('').trim();
@@ -719,25 +754,53 @@ async function callGemini({apiKey,model,parts,responseSchema,temperature=0.1}){
   };
 
   let curModel=model||'gemini-flash-latest';
-  let triedFallback=false;
-  for(let attempt=0;attempt<3;attempt++){
+  const triedModels=new Set();
+  const buildFallbacks=async()=>{
+    const ordered=[];
+    try{
+      const listed=await listGeminiModels(apiKey);
+      for(const m of listed){
+        if(/flash/i.test(m.id)&&!ordered.includes(m.id)) ordered.push(m.id);
+      }
+    }catch(_){}
+    for(const fb of ['gemini-flash-lite-latest','gemini-2.5-flash-lite','gemini-flash-latest','gemini-2.5-flash']){
+      if(!ordered.includes(fb)) ordered.push(fb);
+    }
+    return ordered.filter(id=>!triedModels.has(id));
+  };
+
+  let fallbackQueue=null;
+  let waitedOnce=false;
+
+  for(let attempt=0;attempt<8;attempt++){
+    triedModels.add(curModel);
     try{
       return await runOnce(curModel);
     }catch(e){
-      if(e.status===404&&!triedFallback){
-        triedFallback=true;
-        if(curModel!=='gemini-flash-latest'){
-          curModel='gemini-flash-latest';
+      if(e.status===404||e.status===429){
+        const isZeroLimit=e.status===429&&/limit:\s*0\b/i.test(e.message);
+        if(e.status===429&&!isZeroLimit&&!waitedOnce&&e.retryMs>0&&e.retryMs<=20000){
+          waitedOnce=true;
+          await waitWithCountdown(e.retryMs,onStatus,`${curModel} 호출 한도 대기로 잠시 대기 중…`);
           continue;
         }
-        try{
-          const list=await listGeminiModels(apiKey);
-          const flash=list.find(m=>/flash/i.test(m.id))||list[0];
-          if(flash&&flash.id!==curModel){curModel=flash.id;continue}
-        }catch(_){}
+        if(!fallbackQueue) fallbackQueue=await buildFallbacks();
+        const nextModel=fallbackQueue.shift();
+        if(nextModel){
+          curModel=nextModel;
+          waitedOnce=false;
+          onModelChange?.(curModel);
+          onStatus?.(`할당량 초과/모델 미지원으로 ${curModel} 모델로 자동 전환하여 재시도 중…`);
+          continue;
+        }
+        if(e.status===429&&!isZeroLimit&&!waitedOnce){
+          waitedOnce=true;
+          await waitWithCountdown(e.retryMs||12000,onStatus,'API 호출 한도 대기로 잠시 대기 중…');
+          continue;
+        }
       }
-      if((e.status===429||e.status===503||e.status===500)&&attempt<2){
-        await new Promise(r=>setTimeout(r,1400*(attempt+1)));
+      if((e.status===503||e.status===500)&&attempt<3){
+        await waitWithCountdown(1500*(attempt+1),onStatus,'서버 응답 지연으로 재시도 중…');
         continue;
       }
       throw e;
@@ -759,8 +822,9 @@ async function mapPool(items,limit,worker){
 }
 
 /* ---------- Gemini 시험지 분석 & 정답지 인식 ---------- */
-function buildExamSchema(autoSolve){
+function buildExamSchema(autoSolve,multiPage){
   const qProps={
+    ...(multiPage?{pageIndex:{type:'INTEGER',description:'첨부된 이미지 순서(1부터 시작, 예: 1, 2, 3)'}}:{}),
     number:{type:'STRING',description:'문제 번호 (예: 1, 2, 15)'},
     passage:{type:'STRING',description:'공통 지문이나 <보기> 박스 내용. 없으면 빈 문자열'},
     question:{type:'STRING',description:'문제 본문 텍스트. 수식은 $...$ LaTeX 사용'},
@@ -784,7 +848,7 @@ function buildExamSchema(autoSolve){
       items:{type:'INTEGER'}
     }
   };
-  const req=['number','passage','question','type','choices','hasFigure','box_2d'];
+  const req=[...(multiPage?['pageIndex']:[]),'number','passage','question','type','choices','hasFigure','box_2d'];
   if(autoSolve){
     qProps.answer={type:'STRING',description:'정답 (객관식은 1~5 숫자 하나, 주관식은 정확한 답)'};
     qProps.explanation={type:'STRING',description:'한국어 핵심 풀이 및 해설'};
@@ -802,11 +866,14 @@ function buildExamSchema(autoSolve){
   };
 }
 
-function buildExamPrompt(autoSolve){
+function buildExamPrompt(autoSolve,pageCount){
   return [
     '당신은 시험지 이미지 OCR 및 문제 분석 전문가입니다.',
-    '이 시험지 페이지 이미지에 있는 모든 문제를 읽기 순서대로 빠짐없이 추출하세요. (2단 편집이면 왼쪽 단 위->아래를 먼저 추출한 뒤 오른쪽 단 위->아래를 추출하세요.)',
+    pageCount>1
+      ?`첨부된 ${pageCount}장의 시험지 이미지를 1번 이미지부터 순서대로 모두 분석하여 각 페이지에 있는 모든 문제를 읽기 순서대로 빠짐없이 추출하세요. (2단 편집이면 왼쪽 단 위->아래를 먼저 추출한 뒤 오른쪽 단 위->아래를 추출하세요.)`
+      :'이 시험지 페이지 이미지에 있는 모든 문제를 읽기 순서대로 빠짐없이 추출하세요. (2단 편집이면 왼쪽 단 위->아래를 먼저 추출한 뒤 오른쪽 단 위->아래를 추출하세요.)',
     '규칙:',
+    ...(pageCount>1?[`0. pageIndex: 해당 문제가 위치한 첨부 이미지 번호(1~${pageCount})를 정확히 적으세요.`]:[]),
     '1. number: 시험지에 적힌 문제 번호 숫자만 적으세요 (예: "1", "2").',
     '2. passage: [1~3] 같은 공통 지문이나 문제 안의 <보기>, 대화문, 박스 지문이 있으면 원문 그대로 적으세요. 없으면 "".',
     '3. question: 문제 발문 전체를 정확하게 옮겨 적으세요. 수학/과학 수식·분수·제곱근·기호만 $...$ 또는 $$...$$ LaTeX로 표기하고 일반 한글 문장은 평문으로 유지하세요.',
@@ -845,29 +912,41 @@ function normAnswer(val){
 }
 
 async function analyzeExamWithGemini({canvases,apiKey,model,autoSolve,onProg}){
-  const schema=buildExamSchema(autoSolve);
-  const prompt=buildExamPrompt(autoSolve);
+  const batches=[];
+  for(let i=0;i<canvases.length;i+=PAGES_PER_BATCH) batches.push(canvases.slice(i,i+PAGES_PER_BATCH));
   let donePages=0;
-  const pageResults=await mapPool(canvases,CONCURRENCY,async(cv,pageIdx)=>{
-    const b64=canvasToJpegBase64(cv,1600,0.85);
+  let activeModel=model;
+  const batchResults=await mapPool(batches,CONCURRENCY,async(batch,bIdx)=>{
+    const multi=batch.length>1;
+    const schema=buildExamSchema(autoSolve,multi);
+    const prompt=buildExamPrompt(autoSolve,batch.length);
+    const parts=[{text:prompt}];
+    const pageUrls=[];
+    for(let i=0;i<batch.length;i++){
+      const b64=canvasToJpegBase64(batch[i],1500,0.84);
+      if(multi) parts.push({text:`[이미지 ${i+1}]`});
+      parts.push({inlineData:{mimeType:'image/jpeg',data:b64}});
+      pageUrls.push(await canvasToBlobUrl(batch[i],0.88));
+    }
     const parsed=await callGemini({
       apiKey,
-      model,
-      parts:[{text:prompt},{inlineData:{mimeType:'image/jpeg',data:b64}}],
+      model:activeModel,
+      parts,
       responseSchema:schema,
-      temperature:0.1
+      temperature:0.1,
+      onStatus:(statusMsg)=>onProg?.(donePages/canvases.length,statusMsg),
+      onModelChange:(m)=>{activeModel=m}
     });
-    const pageUrl=await canvasToBlobUrl(cv,0.88);
-    donePages++;
+    donePages+=batch.length;
     onProg?.(donePages/canvases.length,`AI가 시험지 분석 중… (${donePages}/${canvases.length}쪽 완료)`);
-    return {pageIdx,cv,pageUrl,questions:Array.isArray(parsed?.questions)?parsed.questions:[]};
+    return {batch,pageUrls,questions:Array.isArray(parsed?.questions)?parsed.questions:[]};
   });
 
   const out=[];
   const seenNums=new Set();
   let seq=1;
-  for(const pr of pageResults){
-    for(const raw of pr.questions){
+  for(const br of batchResults){
+    for(const raw of br.questions){
       let numStr=String(raw.number||'').trim().replace(/[^\dA-Za-z-]/g,'');
       if(!numStr) numStr=String(seq);
       if(seenNums.has(numStr)){
@@ -878,11 +957,16 @@ async function analyzeExamWithGemini({canvases,apiKey,model,autoSolve,onProg}){
       seenNums.add(numStr);
       seq++;
 
+      let pIdx=br.batch.length>1?(parseInt(raw.pageIndex,10)-1):0;
+      if(Number.isNaN(pIdx)||pIdx<0||pIdx>=br.batch.length) pIdx=0;
+      const targetCv=br.batch[pIdx];
+      const targetPageUrl=br.pageUrls[pIdx];
+
       const choices=Array.isArray(raw.choices)
         ?raw.choices.map((c,idx)=>({num:normChoiceNum(c?.num,idx),text:cleanChoiceText(c?.text)})).filter(c=>c.text)
         :[];
       const type=(raw.type==='short'||choices.length===0)?'short':'multiple';
-      const cropUrl=await cropBoxToUrl(pr.cv,raw.box_2d,pr.pageUrl);
+      const cropUrl=await cropBoxToUrl(targetCv,raw.box_2d,targetPageUrl);
       out.push({
         n:numStr,
         passage:String(raw.passage||'').trim(),
@@ -891,7 +975,7 @@ async function analyzeExamWithGemini({canvases,apiKey,model,autoSolve,onProg}){
         choices,
         hasFigure:Boolean(raw.hasFigure),
         url:cropUrl,
-        pageUrl:pr.pageUrl,
+        pageUrl:targetPageUrl,
         aiAnswer:autoSolve?normAnswer(raw.answer):'',
         explanation:autoSolve?String(raw.explanation||'').trim():''
       });
@@ -919,15 +1003,21 @@ async function extractAnswerKeyWithGemini({files,apiKey,model,onProg}){
     },
     required:['answers']
   };
-  const prompt='이 정답지 이미지에서 각 문제 번호(number)와 정답(answer)을 모두 추출하세요. 객관식 원문자(①~⑤)는 "1"~"5" 숫자로 바꾸어 적으세요.';
-  const resList=await mapPool(canvases,CONCURRENCY,async(cv)=>{
-    const b64=canvasToJpegBase64(cv,1600,0.85);
+  const prompt='첨부된 정답지 이미지에서 각 문제 번호(number)와 정답(answer)을 모두 추출하세요. 객관식 원문자(①~⑤)는 "1"~"5" 숫자로 바꾸어 적으세요.';
+  const batches=[];
+  for(let i=0;i<canvases.length;i+=PAGES_PER_BATCH) batches.push(canvases.slice(i,i+PAGES_PER_BATCH));
+  const resList=await mapPool(batches,CONCURRENCY,async(batch)=>{
+    const parts=[{text:prompt}];
+    for(const cv of batch){
+      parts.push({inlineData:{mimeType:'image/jpeg',data:canvasToJpegBase64(cv,1500,0.84)}});
+    }
     return await callGemini({
       apiKey,
       model,
-      parts:[{text:prompt},{inlineData:{mimeType:'image/jpeg',data:b64}}],
+      parts,
       responseSchema:schema,
-      temperature:0
+      temperature:0,
+      onStatus:(statusMsg)=>onProg?.(0.9,statusMsg)
     });
   });
   const key={};
